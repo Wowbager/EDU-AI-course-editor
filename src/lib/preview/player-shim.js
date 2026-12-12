@@ -15,10 +15,11 @@
  * run before Flutter's own bootstrap script, which is exactly why it has to be
  * *first* in `<head>` as a plain, synchronous `<script>`.
  *
- * What it does: the player loads every step/solution image through the Laravel API's
- * `/api/proxy/image?url=<original>` (see `resolveImageUrl` in the app's
- * `lib/core/utils/image_url.dart`), and that proxy 502s for a number of ordinary
- * image hosts. The fix has to live here because the compiled player builds that URL
+ * What it does: the player loads a lesson picture from its own address first and,
+ * when that fails, through the Laravel API's `/api/proxy/image?url=<original>`
+ * (`webLessonImageSources` in the app's `lib/core/media/lesson_image_backend.dart`,
+ * BR-7XZXZD; before the app's 2026-11-19 sync it always went through the proxy), and
+ * that proxy 502s for a number of ordinary image hosts. The fix has to live here because the compiled player builds that URL
  * itself, at request time — there is no editor-side hook into it other than
  * intercepting the request. So this rewrites any matching request to the editor's
  * own `/preview-image?url=<original>` (see `src/routes/preview-image/+server.ts`),
@@ -65,12 +66,14 @@
 	}
 
 	/**
-	 * An image written into a text (`![popis](https://…/obrazek.png)`) is not routed
-	 * through the proxy at all: the app's Markdown renderer loads it straight from its
-	 * host (`markdown_latex_widget.dart` has no image builder). On the web that only
-	 * works for a host that sends CORS headers, so Náhled would show an empty space
+	 * A picture's own address is the player's first try, for a step's picture and for
+	 * one written into a text (`![popis](https://…/obrazek.png)`) alike
+	 * (`WebLessonImageBackend`, a `fetch`). On the web that only works for a host that
+	 * sends CORS headers, so Náhled would show an empty space, or wait for the proxy,
 	 * where the pupil's phone shows the picture. Such a request — an absolute https://
-	 * address on another origin, for an image file — goes to `/preview-image` too.
+	 * address on another origin, for an image file — goes to `/preview-image` too. An
+	 * address without an image extension is left alone: it fails as in the app, and the
+	 * proxy request that follows is rewritten above.
 	 */
 	function rewriteDirectImageUrl(rawUrl) {
 		var match = new RegExp(

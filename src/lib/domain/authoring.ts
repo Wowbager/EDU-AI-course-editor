@@ -27,7 +27,9 @@ import {
 	ALWAYS_MARKDOWN,
 	INLINE,
 	SNIFFED,
+	bracketMathToDollars,
 	canEditVisually,
+	containsBracketMath,
 	parseMarkdown,
 	plainLineStarts,
 	type MarkdownDialect
@@ -441,6 +443,7 @@ export function canGenerate(block: BlockV2): boolean {
  */
 export function plainTextProblem(value: string): string | undefined {
 	if (/\$/.test(value)) return 'it holds a $ sign';
+	if (containsBracketMath(value)) return 'it holds maths in \\( \\) or \\[ \\]';
 	if (/\\[a-zA-Z]+/.test(value)) return 'it holds a LaTeX command';
 	if (/\*\*|__|`/.test(value)) return 'it holds Markdown (**, __ or a backtick)';
 	if (/^\s*(#{1,6}\s|[-*+]\s)/m.test(value)) return 'a line starts as a heading or a list';
@@ -519,7 +522,8 @@ function stepTexts(answer: GeneratedCard): GenText[] {
 	);
 }
 
-const tidy = (key: TextKey) => (value: string) => plainLineStarts(value, GEN_TEXT_DIALECT[key]);
+const tidy = (key: TextKey) => (value: string) =>
+	plainLineStarts(bracketMathToDollars(value, GEN_TEXT_DIALECT[key]), GEN_TEXT_DIALECT[key]);
 
 function tidyQuestion(q: GenQuestion): GenQuestion {
 	const feedback = tidy('option feedback');
@@ -555,8 +559,9 @@ function tidyParts<T extends Parts>(parts: T): T {
 
 /**
  * The model's card with each text as the plain text it meant where it wrote a date or a
- * number at the start of a line (`plainLineStarts`). Before `cardProblem`, which then
- * judges what will be written.
+ * number at the start of a line (`plainLineStarts`), and its maths in dollars where it
+ * wrote `\(…\)` or `\[…\]`, which course text does not read (`bracketMathToDollars`).
+ * Before `cardProblem`, which then judges what will be written.
  */
 export function tidyCard(answer: GeneratedCard): GeneratedCard {
 	return {

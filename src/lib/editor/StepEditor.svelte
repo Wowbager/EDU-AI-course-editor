@@ -219,6 +219,7 @@
 		ladderReached || (step.hint ?? '').trim() !== '' || (step.help ?? '').trim() !== ''
 	);
 	const cardHasHint = $derived((block.hint ?? '').trim() !== '');
+	const hasHelp = $derived((step.help ?? '').trim() !== '' || (block.help ?? '').trim() !== '');
 
 	const set = (field: string, value: unknown) =>
 		store.apply((d) => setField(d, { blockId: block.block_id, stepId: step.id, field }, value));
@@ -900,8 +901,9 @@
 
 			<!--
 		The help ladder, on screen. Two rungs: the hint narrows the search, the help
-		teaches the method. The app's question mark offers the second only after the
-		first, and shows nothing at all if these are empty.
+		teaches the method. The app's question mark offers the second after the first,
+		opens straight at the help when there is no hint (BR-3FE9U7), and shows nothing
+		at all if both are empty.
 	-->
 			{#if showLadder && ladderShown}
 				<div class="help-ladder">
@@ -922,7 +924,9 @@
 							}}
 							emptyText={cardHasHint
 								? 'nevyplněno — otazník u tohoto kroku otevře nápovědu ke kartě'
-								: 'nevyplněno — bez nápovědy žák u tohoto kroku otazník neuvidí'}
+								: hasHelp
+									? 'nevyplněno — otazník u tohoto kroku otevře rovnou podrobnou pomoc'
+									: 'nevyplněno — bez nápovědy žák u tohoto kroku otazník neuvidí'}
 							onchange={(v) => set('hint', v)}
 						/>
 					</div>

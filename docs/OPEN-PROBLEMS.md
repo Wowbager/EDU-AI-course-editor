@@ -131,14 +131,6 @@ for spaced repetition (`_recordFsrsReview` is called only for atomic questions a
 self-rated display cards). The editor now writes one block per question (DECISIONS Round
 7), which makes the first four right per question. The rest need the app.
 
-### 20. A jump into a later block leaves the blocks it skipped in the lesson, unfinished
-**Verified: in the fork's Vyzkoušet, which draws it as the app does.** A jump inside a
-split `question` card is now a jump between its blocks, and the blocks jumped over stay
-in the pupil's list, drawn unfinished on their first step. Imported cards that jump
-inside themselves are kept whole for this reason; a teacher who adds such a jump to a
-card now gets this behaviour. App-side: the lesson list would have to hide a block a
-branch skipped.
-
 ### 21. "Ukončit blok" on a card's first question ends only that question
 **Verified: by construction (Round 7).** In a card split into blocks, `END` completes
 the question's own block, and the pupil goes on to the card's next question, so for a
@@ -373,6 +365,9 @@ Headings kept so that a citation from `docs/DECISIONS.md`,
 **Nothing here is open**, and the entries no longer sit in the live list above. The round
 that closed it is named, and the reasoning is in that round's section of
 `docs/DECISIONS.md`.
+
+### 20. A jump into a later block leaves the blocks it skipped in the lesson, unfinished
+Fixed upstream (Round 42): the app's 2026-11-19 sync books those blocks as done and leaves them out of the lesson (BR-UM42RU); Vyzkoušet does the same.
 
 ### 33. Labels the editor uses in two senses
 Fixed (Round 24): „karta“ everywhere a teacher reads, „Vrátit“ for undo and „Zpět“ only for going back, „Opakování“ for the practice flag.

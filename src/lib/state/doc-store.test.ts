@@ -138,7 +138,10 @@ describe('the Zpětná vazba flag', () => {
 });
 
 describe('warnings about hidden feedback fields', () => {
-	/** A question card whose only step has a detailed help but no hint to open it from. */
+	/**
+	 * A question card whose only step has its own detailed help, and the card one too,
+	 * which the "?" therefore never opens.
+	 */
 	function withUnreachableHelp() {
 		const store = new DocStore();
 		store.load({
@@ -147,9 +150,13 @@ describe('warnings about hidden feedback fields', () => {
 		});
 		const added = store.apply((d) => addBlock(d, 'L1', 'question'));
 		const blockId = added.ref!.blockId!;
-		const step = store.apply((d) => addStep(d, blockId, 'question'));
-		const stepRef = { blockId, stepId: step.ref!.stepId, field: 'help' };
-		store.apply((d) => setField(d, stepRef, 'Nejdřív si to nakresli.'));
+		store.apply((d) => addStep(d, blockId, 'question'));
+		for (const own of store.doc.blocks.find((b) => b.block_id === blockId)!.steps) {
+			const ownHelp = { blockId, stepId: own.id, field: 'help' };
+			store.apply((d) => setField(d, ownHelp, 'Nejdřív si to nakresli.'));
+		}
+		const stepRef = { blockId, field: 'help' };
+		store.apply((d) => setField(d, stepRef, 'Obecná pomoc ke kartě.'));
 		return { store, stepRef };
 	}
 

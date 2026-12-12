@@ -107,7 +107,7 @@ Rules for what you write:
 - Hint, help and solution do three different jobs. They are not three versions of the same text.
 - A wrong option is a mistake pupils really make, or a neighbouring concept; never nonsense, and never also correct.
 - Feedback on a wrong option explains why it does not hold; "Špatně." is not enough. For a correct option short praise is enough.
-- Maths goes between dollar signs wherever the field below allows it, for example $\\frac{1}{2}$, and that includes a lone variable or number in a sentence: write $x$, never x. Where a field is plain text, write maths as typed text.
+- Maths goes between dollar signs wherever the field below allows it, for example $\\frac{1}{2}$, and that includes a lone variable or number in a sentence: write $x$, never x. Never use \\( \\) or \\[ \\] for maths. Where a field is plain text, write maths as typed text.
 - Text is Markdown only where the app draws it as Markdown. Field by field:
 ${formatRules({ names: false })}
 - A date or a number at the start of a line or of an option ("14. 5. 2027", "- 3") is written as it is, with no backslash before it; it stays text. A numbered list starts at 1. No HTML anywhere.

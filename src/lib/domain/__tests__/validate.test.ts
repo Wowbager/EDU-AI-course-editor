@@ -309,9 +309,10 @@ describe('hint and help a pupil never reaches', () => {
 		expect(reached(card({ hint: 'H' }, [{ help: 'P' }]))).toEqual([]); // the card's hint opens the step's help
 	});
 
-	it('names help with no hint to open it', () => {
-		expect(reached(card({}, [{ help: 'P' }]))).toEqual(['s1.help']);
-		expect(reached(card({ help: 'P' }, [{}]))).toEqual(['card.help']);
+	it('is quiet for help with no hint: the "?" opens at the help (BR-3FE9U7)', () => {
+		expect(reached(card({}, [{ help: 'P' }]))).toEqual([]);
+		expect(reached(card({ help: 'P' }, [{}]))).toEqual([]);
+		expect(reached(card({ help: 'P' }, [{ hint: 'H', help: 'vlastní' }, {}]))).toEqual([]);
 	});
 
 	it("names the card's hint and help when every step has its own", () => {

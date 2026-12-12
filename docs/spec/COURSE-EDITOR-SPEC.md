@@ -412,7 +412,7 @@ steps is a migration artefact.
 | `image` / `video` / `audio` | objects | ✅ | Media payload. | §7.1. |
 | `question` | `QuestionConfig` | ✅ | Interaction. | §8. |
 | `hint` | Markdown | ✅ | Step-level short hint. | Shown from `?`, taking precedence over the block hint (an empty value does not hide it; `ContentBlock.hintForStep`); costs score (§12). A `display` card draws a `?` on every step card. A `question`/`exercise` card draws one, for the step the engine is on, and it only ever stops on its questions, so a text step's hint there is never shown; the editor offers the field only where it is read and warns about one already written (`W_HINT_UNREACHABLE`). |
-| `help` | Markdown | ✅ | Step-level detailed help. | Second level; costs more (§12). Same rule as `hint`, and reachable only from an open hint: help with no hint on the step or the block is never offered. |
+| `help` | Markdown | ✅ | Step-level detailed help. | Second level; costs more (§12). Same rule as `hint`. With no hint on the step or the block, the `?` still shows and opens straight at the help (`hasHintOrHelpForStep`, BR-3FE9U7, app 2026-11-19; before it, such help was never offered). |
 | `default_practice` | bool | ✅ | **Display blocks only.** | Any step flagged true promotes the *entire block* into the practice queue (`course_model.dart:_hasStepDefaultPractice`). It is not a per-step card — cards are per block. The editor should say so. |
 
 ### 7.1 Per-type rendering
@@ -426,14 +426,16 @@ block `$$…$$` math, and raw HTML. Two behaviours an editor should surface:
   surrounding text preserved in document order (`core/utils/content_embeds.dart`). Both
   `<video src="…">` and a nested `<source src="…">` work. This is the only supported inline
   embed — there is no YouTube/iframe handling.
-* On **Flutter web**, every external image URL — in Markdown and in raw HTML `src=` — is
-  rewritten through the API image proxy to dodge CORS (`core/utils/image_url.dart`,
-  `GET /api/proxy-image?url=`). The proxy enforces a scheme allowlist, blocks private IPs, has
+* On **Flutter web**, every external image — a step's, and one in Markdown or raw HTML
+  `src=` — is fetched from its own address first and, when that fails, through the API image
+  proxy, `GET /api/proxy-image?url=` (`core/media/lesson_image_backend.dart`, BR-7XZXZD, app
+  2026-11-19; before it every URL was rewritten to the proxy). It is kept in the browser's
+  Cache Storage. The proxy enforces a scheme allowlist, blocks private IPs, has
   a 10 MB cap and a 10 s timeout (`API/app/Http/Controllers/Api/ProxyImageController.php`).
   Practical rule for authors: **images must be public HTTPS URLs under 10 MB**, ideally
   uploaded through the admin asset manager (`POST /api/admin/assets/upload`).
 
-**`image`** — `{url, alt?, position?}`. `position` is `above | below | inline`. The app reads one position per step (the step's, else the image's, else the video's) and uses it only on a `text` step carrying media: `above` (the default) or `below` the text; `inline` is not drawn at all, and an image or video step always shows its media first.
+**`image`** — `{url, alt?, position?}`. `position` is `above | below | inline`. The app reads one position per step (the step's, else the image's, else the video's) and uses it only on a `text` step carrying media: `below` puts it under the text, and every other value, `inline` included, above it (BR-TFCS5D; before the app's 2026-11-19 sync `inline` was not drawn at all). An image or video step always shows its media first.
 `alt` is authored for accessibility.
 
 **`video`** — `{url, position?}`. **Direct MP4 URL, not a YouTube link.** Standard player with

@@ -24,7 +24,6 @@ import type { Ref } from './ref';
 import { buildIndex, isGoToKeyword, reachableSteps, type DocIndex } from './index-doc';
 import { blockDurationMinutes, isPracticeBlock, optionOutcomesApply } from './derive';
 import { goToIgnored } from './navigation';
-import { mediaHidden, positionField } from './media';
 import { skipConditionSupported } from './practice';
 import {
 	AI_CRITERIA_MAX,
@@ -294,9 +293,11 @@ function checkBlocks(
  * Hint and help that the student's app never shows.
  *
  * The app's question mark reads the step on screen: its own hint, else the card's
- * (`ContentBlock.currentHint`, which `BlockStepEngine` keeps on that step), and help
- * only as the second rung of a hint that exists. A question or exercise card only
- * ever stops on its questions; the text between them is context and is never the
+ * (`ContentBlock.hintForStep`), and its own help, else the card's (`helpForStep`).
+ * It is offered when either is there (`hasHintOrHelpForStep`, BR-3FE9U7): with no
+ * hint the sheet opens at the help (`showMentorSheet`'s `opensAtHelp`); before the
+ * 2026-11-19 app, help with no hint to open it was never shown. A question or
+ * exercise card only ever stops on its questions; the text between them is context and is never the
  * step on screen, so its own hint and help are never offered. Its bubble keeps the
  * "?" once it is finished. When text follows the last question, the engine walks
  * past the end on the way out, no step is current, and that "?" opens the card's.
@@ -323,15 +324,6 @@ function checkHintReach(doc: CourseV2, block: BlockV2, add: Add) {
 					`${label} v kartě „${cardName}“ má ${what}, kterou žák neuvidí: v kartě s otázkami se otazník ukazuje jen u otázek (u karty s více otázkami najednou jen u první a poslední), ne u textu mezi nimi. Přesuň ji k otázce, které se týká.`
 				);
 			}
-			continue;
-		}
-		if (filled(step.help) && !filled(step.hint) && !filled(block.hint)) {
-			add(
-				'warning',
-				'W_HINT_UNREACHABLE',
-				{ blockId: block.block_id, stepId: step.id, field: 'help' },
-				`${label} v kartě „${cardName}“ má podrobnou pomoc, kterou žák neuvidí: otevírá se až z nápovědy, a ta u kroku ani u karty není.`
-			);
 		}
 	}
 
@@ -349,21 +341,13 @@ function checkHintReach(doc: CourseV2, block: BlockV2, add: Add) {
 			`Nápovědu ke kartě „${cardName}“ žák neuvidí: každý krok, u kterého se otazník ukazuje, má vlastní nápovědu.`
 		);
 	}
-	if (filled(block.help)) {
-		const opens = slots.some(
-			(step) => (filled(step.hint) || filled(block.hint)) && !filled(step.help)
+	if (filled(block.help) && slots.every((step) => filled(step.help))) {
+		add(
+			'warning',
+			'W_HINT_UNREACHABLE',
+			{ blockId: block.block_id, field: 'help' },
+			`Podrobnou pomoc ke kartě „${cardName}“ žák neuvidí: každý krok, u kterého se otazník ukazuje, má vlastní pomoc.`
 		);
-		if (!opens) {
-			const anyHint = filled(block.hint) || slots.some((step) => filled(step.hint));
-			add(
-				'warning',
-				'W_HINT_UNREACHABLE',
-				{ blockId: block.block_id, field: 'help' },
-				anyHint
-					? `Podrobnou pomoc ke kartě „${cardName}“ žák neuvidí: každý krok s nápovědou má vlastní pomoc.`
-					: `Podrobnou pomoc ke kartě „${cardName}“ žák neuvidí: otevírá se až z nápovědy, a ta v kartě chybí.`
-			);
-		}
 	}
 }
 
@@ -750,20 +734,6 @@ function checkMedia(block: BlockV2, step: BlockStep, add: Add, graded: boolean) 
 				`Obrázek v kroku ${position} nemá popis. Žák, který používá čtečku obrazovky, se nedozví, co je na něm — a stejný text se ukáže, když se obrázek nenačte.`
 			);
 		}
-	}
-
-	// The image and the video share one position, so one warning covers both.
-	const hidden = (['image', 'video'] as const).filter((media) => mediaHidden(step, media));
-	if (hidden.length > 0) {
-		const what =
-			hidden.length === 2 ? 'Obrázek a video' : hidden[0] === 'image' ? 'Obrázek' : 'Video';
-		const them = hidden.length === 2 ? 'je' : 'ho';
-		add(
-			'warning',
-			'W_MEDIA_HIDDEN',
-			{ ...ref, field: positionField(step) },
-			`${what} v kroku ${position} ${hidden.length === 2 ? 'mají' : 'má'} umístění, které aplikace neumí vykreslit — žák ${them} neuvidí. Zvol „Nad textem“ nebo „Pod textem“.`
-		);
 	}
 }
 

@@ -132,6 +132,54 @@ export function plainLineStarts(text: string, dialect: MarkdownDialect): string 
 	return lines.join('\n');
 }
 
+/**
+ * `\(…\)` and `\[…\]`, not after another backslash, so a `\\` row break before a
+ * bracket opens nothing (`_inlineBrackets`, `_displayBrackets`).
+ */
+const INLINE_BRACKETS = /(?<!\\)\\\(([\s\S]+?)(?<!\\)\\\)/g;
+const DISPLAY_BRACKETS = /(?<!\\)\\\[([\s\S]+?)(?<!\\)\\\]/g;
+
+/** Fenced blocks and inline code spans, where `\(` is code (`_codeSpans`). */
+const CODE_SPANS = /```[\s\S]*?```|`[^`\n]*`/g;
+
+/**
+ * Maths in TeX's bracket delimiters made into the dollars course text reads
+ * (`_bracketMathToDollars`, BR-4ZFY6D): `\[…\]` becomes `$$…$$` and `\(…\)` becomes
+ * `$…$` on one line; code is left alone.
+ *
+ * The app converts these only in what its own AI writes, a mentor reply or the feedback
+ * on an open answer (`MarkdownLatexWidget.bracketDelimiters`). Course content stays
+ * dollars-only, as in the admin's preview, so `\(x\)` in a lesson is printed as `(x)`.
+ * The editor's AI writes both notations whatever the prompt says, as the app's does, so
+ * its text goes through this before it is checked. A one-line text (`inline`) cannot
+ * hold display maths: its `\[…\]` becomes `$…$` too.
+ */
+export function bracketMathToDollars(text: string, dialect: MarkdownDialect): string {
+	const inline = (tex: string) => `$${tex.trim().replace(/\s*\n\s*/g, ' ')}$`;
+	const convert = (prose: string) =>
+		prose
+			.replace(DISPLAY_BRACKETS, (_, tex: string) =>
+				dialect.inline === true ? inline(tex) : `$$${tex.trim()}$$`
+			)
+			.replace(INLINE_BRACKETS, (_, tex: string) => inline(tex));
+	let out = '';
+	let last = 0;
+	for (const code of text.matchAll(CODE_SPANS)) {
+		out += convert(text.slice(last, code.index)) + code[0];
+		last = code.index + code[0].length;
+	}
+	return out + convert(text.slice(last));
+}
+
+/** Whether a text holds maths in bracket delimiters outside code (`containsBracketMath`). */
+export function containsBracketMath(text: string): boolean {
+	const prose = text.replace(CODE_SPANS, '');
+	return (
+		new RegExp(INLINE_BRACKETS.source).test(prose) ||
+		new RegExp(DISPLAY_BRACKETS.source).test(prose)
+	);
+}
+
 /** Whether the app renders a text as Markdown at all (`looksLikeMarkdown`). */
 export function looksLikeMarkdown(text: string): boolean {
 	return MD_BLOCK_MARKERS.test(text) || MD_INLINE_MARKERS.test(text);
