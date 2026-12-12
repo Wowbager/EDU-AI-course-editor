@@ -12,6 +12,8 @@ import {
 	parseMarkdown,
 	serializeMarkdown,
 	plainLineStarts,
+	bracketMathToDollars,
+	containsBracketMath,
 	type DocNode
 } from '../index';
 import { doc, hardBreak, paragraph, text } from '../doc';
@@ -326,4 +328,43 @@ describe('an answer option the AI writes with a comparison or an ampersand', () 
 			expect(canEditVisually(text, INLINE)).toBe(true);
 		}
 	);
+});
+
+describe('bracketMathToDollars: maths the AI writes in \\( \\) or \\[ \\] (BR-4ZFY6D)', () => {
+	it('becomes the dollars course text reads, as the app converts its own AI text', () => {
+		expect(bracketMathToDollars(String.raw`Platí \( x^2 \) a \(y\).`, SNIFFED)).toBe(
+			'Platí $x^2$ a $y$.'
+		);
+		expect(bracketMathToDollars(String.raw`Vzorec: \[ a^2 + b^2 = c^2 \]`, SNIFFED)).toBe(
+			'Vzorec: $$a^2 + b^2 = c^2$$'
+		);
+		// Inline maths may not span lines.
+		expect(bracketMathToDollars('\\(a +\n b\\)', SNIFFED)).toBe('$a + b$');
+	});
+
+	it('leaves code, a row break and text without brackets alone', () => {
+		const kept = [
+			'Napiš `\\(x\\)` do pole.',
+			'```\n\\[a\\]\n```',
+			String.raw`$\begin{matrix} a \\ b \end{matrix}$`,
+			String.raw`a \\(b) c`,
+			'Obyčejná (závorka) a [hranatá].'
+		];
+		for (const text of kept) {
+			expect(bracketMathToDollars(text, SNIFFED)).toBe(text);
+			expect(containsBracketMath(text)).toBe(false);
+		}
+	});
+
+	it('puts display maths on one line in a one-line text', () => {
+		expect(bracketMathToDollars(String.raw`\[\frac{1}{2}\]`, INLINE)).toBe(
+			String.raw`$\frac{1}{2}$`
+		);
+	});
+
+	it('changes nothing on a second pass', () => {
+		const once = bracketMathToDollars(String.raw`\(x\) a \[y\]`, ALWAYS_MARKDOWN);
+		expect(bracketMathToDollars(once, ALWAYS_MARKDOWN)).toBe(once);
+		expect(containsBracketMath(String.raw`\(x\)`)).toBe(true);
+	});
 });

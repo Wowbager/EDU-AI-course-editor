@@ -6,7 +6,9 @@ export {
 	looksLikeHtml,
 	escapePlainLines,
 	unescapePlainLines,
-	plainLineStarts
+	plainLineStarts,
+	bracketMathToDollars,
+	containsBracketMath
 } from './app-dialect';
 export {
 	SNIFFED,

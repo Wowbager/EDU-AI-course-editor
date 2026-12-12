@@ -316,6 +316,19 @@ describe('lessonEvents: texts as the app shows them', () => {
 		expect(textOf(lastOf(model.seen[1]))).toMatch(reason);
 	});
 
+	it('writes maths given in \\( \\) or \\[ \\] in dollars, which course text reads', async () => {
+		const model = scripted(
+			choice([String.raw`\(\frac{1}{2}\)`, String.raw`\[2\]`, 'tři'], String.raw`Je to \(x\).`)
+		);
+		const events = await collect(lessonEvents(request(), model));
+		expect(model.calls).toBe(1);
+		expect(optionsOf(events[1]).map((o) => [o.text, o.feedback])).toEqual([
+			[String.raw`$\frac{1}{2}$`, 'Je to $x$.'],
+			['$2$', 'Je to $x$.'],
+			['tři', 'Je to $x$.']
+		]);
+	});
+
 	it('keeps a numbered list that starts at 1 and a bulleted one in the help', async () => {
 		const help = 'Postup:\n\n1. Vyděl dvěma.\n2. Zkontroluj.\n\n- jedna\n- dvě';
 		const model = scripted(says({ steps: [{ keep: 's1', fill: { help_md: help } }] }));
