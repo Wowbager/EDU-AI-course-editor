@@ -128,7 +128,7 @@ Type `CourseV2`.
 | `updated` | ISO 8601 timestamp | Last edit. | Displayed as "last updated"; set on every save. |
 | `status` | `draft \| private \| locked \| approved \| published` | Editorial workflow state. | Only `published` is visible to students. `draft` = work in progress, `private` = finished but distributed by PIN only, `locked` = frozen for review, `approved` = signed off and awaiting release. §3.5. |
 | `emoji` | string (1 emoji) | Course icon. | The tile icon in the library and dashboard. If omitted the platform picks one from the subject keywords in the name. |
-| `estimated_minutes` | int | Total course length. | Shown on the library card of a course not yet downloaded; once downloaded, the app sums the block durations (§4). If omitted, the API lists 15 minutes per lesson. |
+| `estimated_minutes` | int | Total course length. | Shown on the library card and the course card of a course not yet downloaded; once downloaded, the app sums the block durations (§4, BR-JS4P3H). If omitted, the API lists 15 minutes per lesson. |
 | `header_image` | `{ url, alt? }` | Course cover. | A square tile on the course page, a circle in the library and the header of the course card, each cropped to fill (`CourseCoverImage`, `BoxFit.cover`); the emoji stands in without it. Use a roughly square image with the subject in the middle. |
 
 ### 3.2 Access control
@@ -433,8 +433,8 @@ Two behaviours to design content around:
   surrounding text preserved in order. Both `<video src="…">` and a nested `<source src="…">`
   work. This is the way to put a clip in the middle of an explanation without splitting the
   step. There is no iframe or YouTube embedding — see below.
-* On the web build, external images are fetched through the platform's image proxy to avoid
-  CORS problems. Images must be **public HTTPS URLs**; anything behind auth or on a private
+* On the web build, an external image is fetched from its own address first and, when that
+  fails (usually CORS), through the platform's image proxy. Images must be **public HTTPS URLs**; anything behind auth or on a private
   host will not render. Keep files under ~10 MB.
 
 **`image`** — `{ url, alt?, position? }` where `position` is `above | below | inline`. The app reads one position per step (the step's, else the image's, else the video's) and uses it only on a `text` step carrying media: `below` puts it under the text, and every other value, `inline` included, above it (BR-TFCS5D; before the app's 2026-11-19 sync `inline` was not drawn at all). An image or video step always shows its media first.
@@ -586,8 +586,9 @@ A block becomes a practice card when **any** of these holds:
 5. the student answers it wrong — exercise blocks are auto-bookmarked on a wrong answer, so
    mistakes come back without the student having to do anything.
 
-Cards are **per block, per student**. Blocks the student has not yet completed are held back so
-that Cvičení reviews what has been taught rather than spoiling what has not.
+Cards are **per block, per student**. A block flagged for practice by the author joins only once
+the student has finished its lesson, so that Cvičení reviews what has been taught rather than
+spoiling what has not (BR-B5QBBS).
 
 ### What to flag
 

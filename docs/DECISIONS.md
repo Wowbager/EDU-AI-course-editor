@@ -3373,6 +3373,32 @@ unless the moved card was the open one. A selected loose card opens the backpack
 tree always shows where the open card is. On the rail the backpack button unfolds the
 panel and opens the backpack, instead of a second, narrow backpack.
 
+## Round 42 — the player on the app's 2026-11-19 sync
+
+The fork's preview layer was carried onto the new upstream (fork branch
+`preview/upstream-2026-11-19`), and every editor rule that mirrored what changed
+follows it:
+
+- **The „?“ shows for help alone** (`hasHintOrHelpForStep`, BR-3FE9U7): with no hint it
+  opens at the help. `W_HINT_UNREACHABLE` no longer names such help; the card's help is
+  unreachable only when every step the „?“ opens has help of its own. Náhled draws the
+  „?“ there and no longer marks such help „žák ji neuvidí“. The client's demo-course
+  builder in the admin repository still rejects help without a hint; the app code is
+  what pupils run, so the editor follows it.
+- **`inline` media is drawn above the text** (BR-TFCS5D), so `W_MEDIA_HIDDEN` is gone.
+  The position control still offers only Nad textem / Pod textem; an imported `inline`
+  selects neither and shows above.
+- **TeX bracket maths is read only in the app's own AI text** (`bracketDelimiters`,
+  BR-4ZFY6D). Course content stays dollars-only, so the editor's AI text is converted
+  to dollars before it is checked (`bracketMathToDollars`), and plain-text fields refuse
+  it. Rejected: reading `\(…\)` as maths in the editor's own view of course text — the
+  app would print it.
+- **A block a forward jump skips is left out of the lesson** (BR-UM42RU) and booked as
+  done. Vyzkoušet leaves it out too. OPEN-PROBLEMS #20 is closed; cards that jump inside
+  themselves are still kept whole when imported (Round 7), which may no longer be needed.
+- Pictures load from their own address first and through the API proxy on failure
+  (BR-7XZXZD); the player shim needed no change, only its comments.
+
 ## Still open
 
 Blockers and questions, in the order they will bite. Defects a teacher can hit today

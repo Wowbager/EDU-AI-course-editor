@@ -2,9 +2,10 @@
  * A same-origin image endpoint for the player preview.
  *
  * The Flutter player (embedded under `/player/`, see `vite-plugin-player.ts` and
- * `nginx.conf`) loads every step/solution image through the Laravel API's
- * `/api/proxy/image` — a CORS workaround for CanvasKit's `fetch()`-based image
- * loading (see `EDU-AI-asistent-APP/lib/core/utils/image_url.dart`). That proxy is
+ * `nginx.conf`) loads a picture from its own address and, when that fails, through
+ * the Laravel API's `/api/proxy/image` — a CORS workaround for CanvasKit's
+ * `fetch()`-based image loading (`lib/core/media/lesson_image_backend.dart` in the
+ * app, BR-7XZXZD). That proxy is
  * unreliable: it 502s for hosts that redirect, or that refuse the API server's own
  * requests (verified live against `picsum.photos` and `upload.wikimedia.org`), so a
  * teacher pasting an ordinary image URL gets a broken-image icon with no explanation.

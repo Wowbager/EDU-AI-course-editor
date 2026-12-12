@@ -431,7 +431,7 @@ export const FIELDS: readonly FieldSpec[] = [
 		mode: 'advanced',
 		kind: 'number',
 		label: 'Odhad délky',
-		hint: 'Délka v knihovně u kurzu, který si žák ještě nestáhl. Po stažení se spočítá z karet.'
+		hint: 'Délka v knihovně a na kartě kurzu, který si žák ještě nestáhl. Po stažení se spočítá z karet.'
 	},
 	{
 		level: 'course',
