@@ -641,6 +641,9 @@ Two levels, and both are recorded:
 | 1 | `hint` opened (step-level first, block-level as fallback) | score capped at **0.75** |
 | 2 | `help` opened | score capped at **0.5** |
 
+A step with help and no hint (its own or the block's) still shows the `?`; it opens straight at
+the help, which counts as level 2 at the first tap.
+
 The capped score is what flows into everything downstream: the XP calculation (§10), the score
 fed into the Elo update (§6.3), and the FSRS rating, which drops to **2 (Hard)** for any
 assisted correct answer (§11).

@@ -100,12 +100,20 @@ test('the choice is kept with the draft across a reload', async ({ page }) => {
 test.describe('advice about a hidden field', () => {
 	const chip = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 
-	/** A course with nothing wrong, then a detailed help on a step that has no hint to open it from. */
+	/**
+	 * A course with nothing wrong whose first card has a detailed help of its own, and
+	 * so does its second step; then the first step gets one too, and the "?" never
+	 * opens the card's any more.
+	 */
 	async function withUnreachableHelp(page: Page) {
+		const course = JSON.parse(fixture.toString());
+		const first = course.blocks.find((b: { block_id: string }) => b.block_id === 'L1_B1_uvod');
+		first.help = 'Celek je vždy jedna.';
+		first.steps[1].help = 'Spočítej zvýrazněné díly.';
 		await page.setInputFiles('input[type=file]', {
 			name: 'kurz.json',
 			mimeType: 'application/json',
-			buffer: fixture
+			buffer: Buffer.from(JSON.stringify(course))
 		});
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect(chip(page, 'Kontrola kurzu: v pořádku')).toBeVisible();
@@ -125,7 +133,7 @@ test.describe('advice about a hidden field', () => {
 		// The export review is the full list, whatever the toggle says.
 		await page.getByRole('button', { name: 'Stáhnout', exact: true }).click();
 		const review = page.getByRole('dialog', { name: 'Stáhnout kurz' });
-		await expect(review).toContainText('podrobnou pomoc, kterou žák neuvidí');
+		await expect(review).toContainText(/Podrobnou pomoc ke kartě .* žák neuvidí/);
 		await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
 
 		// Going to it needs the field, so feedback comes back, and stays.
@@ -148,6 +156,6 @@ test.describe('advice about a hidden field', () => {
 
 		await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
 		await expect(panel).not.toContainText('Skryto');
-		await expect(panel).toContainText('podrobnou pomoc, kterou žák neuvidí');
+		await expect(panel).toContainText(/Podrobnou pomoc ke kartě .* žák neuvidí/);
 	});
 });
