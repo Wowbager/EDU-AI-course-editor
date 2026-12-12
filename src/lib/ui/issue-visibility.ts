@@ -52,7 +52,6 @@ export const TIMING: Record<string, Timing> = {
 	E_BINDING_UNRESOLVED: 'immediate',
 	E_GOTO_UNRESOLVED: 'immediate',
 	W_GOTO_IN_EXERCISE: 'immediate',
-	W_MEDIA_HIDDEN: 'immediate',
 	W_SKIP_CONDITION_UNSUPPORTED: 'immediate',
 	W_GUIDED_ATTEMPTS_RANGE: 'immediate',
 	W_AI_CRITERION_NO_NAME: 'onLeave',

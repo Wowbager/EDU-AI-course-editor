@@ -24,7 +24,6 @@ import type { Ref } from './ref';
 import { buildIndex, isGoToKeyword, reachableSteps, type DocIndex } from './index-doc';
 import { blockDurationMinutes, isPracticeBlock, optionOutcomesApply } from './derive';
 import { goToIgnored } from './navigation';
-import { mediaHidden, positionField } from './media';
 import { skipConditionSupported } from './practice';
 import {
 	AI_CRITERIA_MAX,
@@ -735,20 +734,6 @@ function checkMedia(block: BlockV2, step: BlockStep, add: Add, graded: boolean) 
 				`Obrázek v kroku ${position} nemá popis. Žák, který používá čtečku obrazovky, se nedozví, co je na něm — a stejný text se ukáže, když se obrázek nenačte.`
 			);
 		}
-	}
-
-	// The image and the video share one position, so one warning covers both.
-	const hidden = (['image', 'video'] as const).filter((media) => mediaHidden(step, media));
-	if (hidden.length > 0) {
-		const what =
-			hidden.length === 2 ? 'Obrázek a video' : hidden[0] === 'image' ? 'Obrázek' : 'Video';
-		const them = hidden.length === 2 ? 'je' : 'ho';
-		add(
-			'warning',
-			'W_MEDIA_HIDDEN',
-			{ ...ref, field: positionField(step) },
-			`${what} v kroku ${position} ${hidden.length === 2 ? 'mají' : 'má'} umístění, které aplikace neumí vykreslit — žák ${them} neuvidí. Zvol „Nad textem“ nebo „Pod textem“.`
-		);
 	}
 }
 
