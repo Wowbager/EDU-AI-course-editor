@@ -358,7 +358,13 @@ test('the validation panel jumps to the field that needs fixing', async ({ page 
 test('the validation panel closes on Escape and remembers a hidden warning (#32)', async ({
 	page
 }) => {
-	await importCourse(page, 'spec-16-course.json');
+	// The first card and its second step have help of their own; once the first step
+	// has some too, the „?“ never opens the card's.
+	const course = JSON.parse(fixture('spec-16-course.json'));
+	const first = course.blocks.find((b: { block_id: string }) => b.block_id === 'L1_B1_uvod');
+	first.help = 'Celek je vždy jedna.';
+	first.steps[1].help = 'Spočítej zvýrazněné díly.';
+	await importCourse(page, 'spec-16-course.json', JSON.stringify(course));
 	const panel = page.getByRole('complementary', { name: 'Kontrola kurzu' });
 	await page
 		.getByRole('textbox', { name: 'Podrobná pomoc', exact: true })
@@ -380,7 +386,7 @@ test('the validation panel closes on Escape and remembers a hidden warning (#32)
 	// Closed and opened again, the hidden warning stays hidden.
 	await chip.click();
 	await expect(panel).toContainText('Kurz je v pořádku, můžeš ho zveřejnit.');
-	await expect(panel).not.toContainText('podrobnou pomoc');
+	await expect(panel).not.toContainText('Podrobnou pomoc');
 });
 
 test('Escape in an open dialog closes the dialog and leaves the validation panel open', async ({
