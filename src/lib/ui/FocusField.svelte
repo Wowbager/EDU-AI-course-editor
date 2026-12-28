@@ -186,9 +186,7 @@
 			aria-describedby={describedby}
 			aria-invalid={flagged || undefined}
 			placeholder={emptyText ?? (placeholder || label)}
-			class="field"
-			class:mono={monospace}
-			class:invalid={flagged}
+			class={['field', { mono: monospace, invalid: flagged }]}
 			{disabled}
 			rows={3}
 			oninput={input}
@@ -202,11 +200,15 @@
 			aria-describedby={describedby}
 			aria-invalid={flagged || undefined}
 			placeholder={emptyText ?? (placeholder || label)}
-			class="field"
-			class:mono={monospace}
-			class:invalid={flagged}
-			class:stand-in={placeholderKind === 'stand-in'}
-			class:compact={density === 'compact'}
+			class={[
+				'field',
+				{
+					mono: monospace,
+					invalid: flagged,
+					'stand-in': placeholderKind === 'stand-in',
+					compact: density === 'compact'
+				}
+			]}
 			{disabled}
 			oninput={input}
 			onfocus={begin}

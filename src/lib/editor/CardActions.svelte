@@ -16,6 +16,7 @@
 	 * The buttons are out of the tab order, like everything inside a card's row: the
 	 * card is the one tab stop, → goes into the actions, ← and Escape come back.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import { Copy, ListChecks, ListX, Settings, Trash } from '@lucide/svelte';
 
 	interface Props {
@@ -157,14 +158,14 @@
 	});
 </script>
 
-<div class="card-actions" class:small={size === 's'}>
+<div class={['card-actions', { small: size === 's' }]}>
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the key handler is the toolbar's roving focus) -->
 	<div
 		class="row"
 		role="group"
 		aria-label={`Akce ${position}. karty`}
 		bind:this={row}
-		use:noDrag
+		{@attach fromAction(noDrag)}
 		{onkeydown}
 		{onfocusout}
 		onpointerleave={() => (armed = false)}
@@ -211,8 +212,7 @@
 		<span class="rule" aria-hidden="true"></span>
 		<button
 			type="button"
-			class="action danger"
-			class:armed
+			class={['action danger', { armed }]}
 			tabindex="-1"
 			{...label('Smazat', deleteName)}
 			onclick={clickDelete}
@@ -222,7 +222,7 @@
 	</div>
 	{#if caption}
 		<!-- Polite: arming is announced here, as the button's name changes under focus. -->
-		<p class="caption" class:armed aria-live="polite">{captionText}</p>
+		<p class={['caption', { armed }]} aria-live="polite">{captionText}</p>
 	{/if}
 </div>
 

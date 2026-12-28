@@ -8,8 +8,8 @@
  * that comes back is Markdown with maths in `$…$` (`server/ai/read.ts`). Same provider,
  * key and limits as the other AI routes (`server/ai/limits.ts`).
  */
-import { env } from '$env/dynamic/private';
-import { error, json } from '@sveltejs/kit';
+import { env } from '$lib/server/env';
+import { error } from '@sveltejs/kit';
 import { isConfigured, readAiConfig } from '$lib/server/ai/config';
 import { sharedLimits } from '$lib/server/ai/limits';
 import { ProviderError, visionist } from '$lib/server/ai/provider';
@@ -38,7 +38,7 @@ export const POST: RequestHandler = async (event) => {
 	const limits = sharedLimits(config);
 	const verdict = limits.check(who);
 	if (!verdict.ok)
-		return json(
+		return Response.json(
 			{ reason: verdict.reason },
 			{ status: 429, headers: { 'retry-after': String(verdict.retryAfterSeconds) } }
 		);
@@ -50,7 +50,7 @@ export const POST: RequestHandler = async (event) => {
 		});
 		// A host that does not say what it used is counted by estimate, not as nothing.
 		limits.record(who, tokens > 0 ? tokens : ESTIMATED_READ_TOKENS);
-		return json({ text }, { headers: { 'cache-control': 'no-store' } });
+		return Response.json({ text }, { headers: { 'cache-control': 'no-store' } });
 	} catch (e) {
 		// A call that failed was still sent, and parallel pages must not overrun the budget
 		// unseen; a host that turned it away as busy did no work.

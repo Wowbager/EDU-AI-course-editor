@@ -139,8 +139,7 @@
 		{#each entries as entry (entry.courseId)}
 			<button
 				type="button"
-				class="course-row"
-				class:current={entry.courseId === openId}
+				class={['course-row', { current: entry.courseId === openId }]}
 				aria-current={entry.courseId === openId ? 'true' : undefined}
 				onclick={() => choose(entry.courseId)}
 			>

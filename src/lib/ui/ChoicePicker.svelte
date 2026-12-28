@@ -215,9 +215,7 @@
 		{#each group.items as item (item.id)}
 			<button
 				type="button"
-				class="choice"
-				class:current={item.current}
-				class:disabled={item.disabledReason !== undefined}
+				class={['choice', { current: item.current, disabled: item.disabledReason !== undefined }]}
 				aria-disabled={item.disabledReason !== undefined ? 'true' : undefined}
 				aria-current={item.current ? 'true' : undefined}
 				onclick={() => choose(item)}

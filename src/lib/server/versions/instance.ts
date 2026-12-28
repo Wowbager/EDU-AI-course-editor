@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/env';
 import { resolve } from 'node:path';
 import { VersionFiles } from './files';
 

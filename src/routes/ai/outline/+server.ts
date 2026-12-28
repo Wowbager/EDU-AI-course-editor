@@ -6,8 +6,8 @@
  *
  * Same provider, key and limits as the other AI routes (`server/ai/limits.ts`).
  */
-import { env } from '$env/dynamic/private';
-import { error, json } from '@sveltejs/kit';
+import { env } from '$lib/server/env';
+import { error } from '@sveltejs/kit';
 import { MAX_CONTEXT_CHARS } from '$lib/domain/authoring';
 import { outlineRequestSchema } from '$lib/domain/outline';
 import { isConfigured, readAiConfig } from '$lib/server/ai/config';
@@ -51,7 +51,7 @@ export const POST: RequestHandler = async (event) => {
 	const limits = sharedLimits(config);
 	const verdict = limits.check(who);
 	if (!verdict.ok)
-		return json(
+		return Response.json(
 			{ reason: verdict.reason },
 			{ status: 429, headers: { 'retry-after': String(verdict.retryAfterSeconds) } }
 		);

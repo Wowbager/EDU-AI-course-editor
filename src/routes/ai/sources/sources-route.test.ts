@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SourcesRequest } from '$lib/domain/source-assign';
 
-vi.mock('$env/dynamic/private', () => ({
+vi.mock('$lib/server/env', () => ({
 	env: { AI_PROVIDER: 'fake', AI_MAX_REQUESTS_PER_MINUTE: '2' }
 }));
 vi.mock('$lib/server/versions/http', () => ({ ownerOf: () => 'sources-owner' }));

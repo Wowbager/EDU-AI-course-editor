@@ -6,12 +6,11 @@
  * Cards are written through `/ai/lesson`, a single card as a lesson of one. The
  * provider's key stays on the server.
  */
-import { env } from '$env/dynamic/private';
-import { json } from '@sveltejs/kit';
+import { env } from '$lib/server/env';
 import { isConfigured, readAiConfig } from '$lib/server/ai/config';
 import type { RequestHandler } from './$types';
 
 const NO_STORE = { headers: { 'cache-control': 'no-store' } };
 
 export const GET: RequestHandler = () =>
-	json({ configured: isConfigured(readAiConfig(env)) }, NO_STORE);
+	Response.json({ configured: isConfigured(readAiConfig(env)) }, NO_STORE);

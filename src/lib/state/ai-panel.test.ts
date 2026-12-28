@@ -22,7 +22,7 @@ import { loadSnapshot, useSnapshotBackend, type SnapshotBackend } from './write-
 import type { WriteSnapshot } from '$lib/domain/write-snapshot';
 import { BRIEF_KEY, REQUEST_KEY, sourceRefsOf } from '$lib/domain/authoring';
 
-vi.mock('$lib/state/versions/server', () => ({ workspaceKey: () => 'k'.repeat(43) }));
+vi.mock('$lib/state/versions/server-backend', () => ({ workspaceKey: () => 'k'.repeat(43) }));
 
 let courses = 0;
 /**

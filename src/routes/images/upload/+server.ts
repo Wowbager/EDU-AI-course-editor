@@ -5,7 +5,7 @@
  * editor shrinks a picture before it sends it (`images/shrink.ts`).
  * Returns the stored image metadata as JSON with an absolute URL.
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { ownerOf } from '$lib/server/versions/http';
 import { imageFiles } from '$lib/server/images/instance';
 import { ImageError, MAX_IMAGE_BYTES } from '$lib/server/images/files';
@@ -55,7 +55,7 @@ export const POST: RequestHandler = async (event) => {
 	try {
 		const meta = await imageFiles().upload(owner, bytes, file.name, mimeType);
 		const fullUrl = `${url.origin}${meta.url}`;
-		return json({ ...meta, url: fullUrl }, { headers: { 'cache-control': 'no-store' } });
+		return Response.json({ ...meta, url: fullUrl }, { headers: { 'cache-control': 'no-store' } });
 	} catch (e) {
 		if (e instanceof ImageError) error(e.status, e.message);
 		throw e;

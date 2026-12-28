@@ -238,7 +238,7 @@
 			{:else}
 				<ul>
 					{#each newestFirst as version (version.version)}
-						<li class:current={published?.version === version.version}>
+						<li class={{ current: published?.version === version.version }}>
 							<div class="line">
 								<strong>Verze {version.version}</strong>
 								<span class="muted">{when(version.savedAt)}</span>
@@ -252,7 +252,7 @@
 							</div>
 							{#if version.note}<p class="note">{version.note}</p>{/if}
 							{#if store.mode !== 'teacher' && published !== null && published.version !== version.version}
-								{@const diff = diffs[version.version]}
+								{const diff = $derived(diffs[version.version])}
 								{#if diff === undefined}
 									<button type="button" class="link" onclick={() => compare(version)}>
 										Co se změnilo oproti zveřejněné?

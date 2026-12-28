@@ -15,6 +15,7 @@
 	 * `Sidebar` and is handed in, so a card is reordered by exactly the same code
 	 * whichever of the two is showing.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import { tick } from 'svelte';
 	import { focusSelectedCard } from '$lib/ui/focus-after';
 	import { dndzone, type DndEvent } from 'svelte-dnd-action';
@@ -291,12 +292,12 @@
 
 <ul class="rail">
 	{#each doc.lessons as lesson, i (lessonKeys[i])}
-		{@const open = lesson.lesson_id === activeLessonId}
-		{@const totals = lessonTotals(lesson, store.index)}
-		{@const errors = errorsIn(lesson.lesson_id)}
-		{@const name = lessonLabel(doc, lesson)}
-		{@const lKey = lessonKey(lessonKeys[i])}
-		<li class="lesson" class:open>
+		{const open = $derived(lesson.lesson_id === activeLessonId)}
+		{const totals = $derived(lessonTotals(lesson, store.index))}
+		{const errors = $derived(errorsIn(lesson.lesson_id))}
+		{const name = $derived(lessonLabel(doc, lesson))}
+		{const lKey = $derived(lessonKey(lessonKeys[i]))}
+		<li class={['lesson', { open }]}>
 			<!-- The row is only a hover and focus boundary for the circle and its panel. -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
@@ -310,11 +311,15 @@
 			>
 				<button
 					type="button"
-					class="rail-item"
-					class:selected={open}
-					class:peeked={peek?.key === lKey}
-					class:drop-target={dropTarget(lesson.lesson_id)}
-					class:landed={landedLesson === lesson.lesson_id}
+					class={[
+						'rail-item',
+						{
+							selected: open,
+							peeked: peek?.key === lKey,
+							'drop-target': dropTarget(lesson.lesson_id),
+							landed: landedLesson === lesson.lesson_id
+						}
+					]}
 					data-drop-lesson={lesson.lesson_id}
 					aria-current={open ? 'true' : undefined}
 					aria-label={`${i + 1}. lekce: ${name}`}
@@ -360,20 +365,20 @@
 			{#if open}
 				<ul
 					class="tiles"
-					use:dndzone={{
+					{@attach fromAction(dndzone, () => ({
 						items: cards,
 						flipDurationMs: 150,
 						dropTargetStyle: {},
 						type: 'bindings',
 						// The tile is the one tab stop, as in the tree.
 						zoneItemTabIndex: -1
-					}}
+					}))}
 					onconsider={considerCards}
 					onfinalize={finalizeCards}
 				>
 					{#each cards as card, position (card.id)}
-						{@const block = doc.blocks.find((b) => b.block_id === card.binding.block_id)}
-						{@const key = cardKey(card.id)}
+						{const block = $derived(doc.blocks.find((b) => b.block_id === card.binding.block_id))}
+						{const key = $derived(cardKey(card.id))}
 						<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the hover and focus boundary of the tile and its panel) -->
 						<li
 							class="tile-item"
@@ -389,10 +394,10 @@
 									>!</span
 								>
 							{:else}
-								{@const cardErrors = errorsOn(block.block_id)}
-								{@const selected = block.block_id === activeBlockId}
-								{@const Icon = cardTypeIcon(block.type)}
-								{@const n = position + 1}
+								{const cardErrors = $derived(errorsOn(block.block_id))}
+								{const selected = $derived(block.block_id === activeBlockId)}
+								{const Icon = $derived(cardTypeIcon(block.type))}
+								{const n = $derived(position + 1)}
 								<!--
 									A div for the same reason as the tree's rows: a button would
 									refuse a press on its own padding to the drag library. What
@@ -402,9 +407,7 @@
 								<div
 									role="button"
 									tabindex="0"
-									class="rail-tile"
-									class:selected
-									class:peeked={peek?.key === key}
+									class={['rail-tile', { selected, peeked: peek?.key === key }]}
 									aria-current={selected ? 'true' : undefined}
 									aria-label={`${n}. ${cardTypeLabel(block.type)}: ${blockPreview(block, 60, n)}${
 										cardErrors > 0 ? `, ${errorsCount(cardErrors)}` : ''

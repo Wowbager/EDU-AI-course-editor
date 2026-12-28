@@ -6,7 +6,7 @@ import { readPptx } from '../pptx';
 import { latexOf } from '../omml';
 import type { ReadIO } from '../types';
 
-vi.mock('$lib/state/versions/server', () => ({ workspaceKey: () => 'k'.repeat(43) }));
+vi.mock('$lib/state/versions/server-backend', () => ({ workspaceKey: () => 'k'.repeat(43) }));
 
 const room = { pages: MAX_PAGES };
 const io = (over: Partial<ReadIO> = {}): ReadIO => ({

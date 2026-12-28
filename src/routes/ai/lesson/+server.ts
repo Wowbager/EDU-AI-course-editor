@@ -10,7 +10,7 @@
  * Same provider, key and limits as the other AI routes (`server/ai/route.ts`); each call
  * to the model counts.
  */
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/env';
 import { error } from '@sveltejs/kit';
 import { MAX_CONTEXT_CHARS, MAX_MATERIALS_CHARS } from '$lib/domain/authoring';
 import { lessonRequestSchema, MAX_RESUME_CHARS, MAX_TURN_CHARS } from '$lib/domain/lesson-writing';

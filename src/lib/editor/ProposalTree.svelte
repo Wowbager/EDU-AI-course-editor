@@ -16,6 +16,7 @@
 	 * It edits the panel's draft through `aiPanel`, each edit one undo step, and nothing
 	 * else: no row here is in the course until „Vytvořit vybrané“.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import { flushSync, tick, untrack } from 'svelte';
 	import { ChevronRight, GripVertical, X } from '@lucide/svelte';
 	import {
@@ -489,15 +490,18 @@
 />
 
 {#snippet cardRow(card: Draft['lessons'][number]['cards'][number])}
-	{@const Icon = cardTypeIcon(card.kind)}
+	{const Icon = $derived(cardTypeIcon(card.kind))}
 	<li
-		class="row card"
+		class={[
+			'row card',
+			{
+				dragged:
+					drag?.list === 'cards' && drag.state.moved && drag.state.from === flatIndex.get(card.key)
+			}
+		]}
 		data-flat
 		data-row={card.key}
 		onpointerdown={() => (pressedRow = card.key)}
-		class:dragged={drag?.list === 'cards' &&
-			drag.state.moved &&
-			drag.state.from === flatIndex.get(card.key)}
 		style:transform={translate(rowShift(card.key))}
 	>
 		<button
@@ -544,17 +548,15 @@
 				{:else}
 					<button
 						type="button"
-						class="name"
+						class={['name', { off: !card.on, unnamed: card.name.trim() === '' }]}
 						id={`ai-row-${card.key}`}
-						class:off={!card.on}
-						class:unnamed={card.name.trim() === ''}
 						title="Přejmenovat"
 						onclick={() => rename(card.key, card.name)}>{shownName(card.name)}</button
 					>
 				{/if}
 			</div>
 			{#if sourcesOf(card.sources) !== ''}
-				<div class="source" class:off={!card.on} title={sourcesOf(card.sources)}>
+				<div class={['source', { off: !card.on }]} title={sourcesOf(card.sources)}>
 					{sourcesOf(card.sources)}
 				</div>
 			{/if}
@@ -572,9 +574,7 @@
 {/snippet}
 
 <div
-	class="tree"
-	class:asking={aiPanel.asking}
-	class:carrying={drag?.state.moved === true}
+	class={['tree', { asking: aiPanel.asking, carrying: drag?.state.moved === true }]}
 	bind:this={root}
 >
 	{#if draft.scope === 'cards'}
@@ -594,17 +594,18 @@
 	{:else}
 		<ul class="lessons" bind:this={lessonsEl}>
 			{#each draft.lessons as lesson, li (lesson.key)}
-				{@const state = lessonTick(lesson)}
-				{@const open = isOpen(lesson.key, li)}
+				{const state = $derived(lessonTick(lesson))}
+				{const open = $derived(isOpen(lesson.key, li))}
 				<li
-					class="lesson"
-					class:dragged={drag?.list === 'lessons' && drag.state.moved && drag.state.from === li}
+					class={[
+						'lesson',
+						{ dragged: drag?.list === 'lessons' && drag.state.moved && drag.state.from === li }
+					]}
 					style:transform={translate(lessonShift(li))}
 				>
 					<div
-						class="row head"
+						class={['row head', { dropping: dropInto?.index === 'end' && dropInto.lesson === li }]}
 						data-flat
-						class:dropping={dropInto?.index === 'end' && dropInto.lesson === li}
 						style:transform={translate(rowShift(lesson.key))}
 					>
 						<button
@@ -619,8 +620,7 @@
 						</button>
 						<button
 							type="button"
-							class="fold"
-							class:open
+							class={['fold', { open }]}
 							aria-expanded={open}
 							aria-label={`${open ? 'Sbalit' : 'Rozbalit'} lekci: ${shownName(lesson.name)}`}
 							onclick={() => (opened[lesson.key] = !open)}
@@ -630,7 +630,7 @@
 						<input
 							type="checkbox"
 							checked={state === 'all'}
-							use:indeterminate={state === 'some'}
+							{@attach fromAction(indeterminate, () => state === 'some')}
 							aria-label={`Vytvořit lekci: ${shownName(lesson.name)}`}
 							onchange={(e) => edit(setLessonTick(now(), lesson.key, e.currentTarget.checked))}
 						/>
@@ -648,10 +648,11 @@
 							{:else}
 								<button
 									type="button"
-									class="name lesson-name"
+									class={[
+										'name lesson-name',
+										{ off: state === 'none', unnamed: lesson.name.trim() === '' }
+									]}
 									id={`ai-row-${lesson.key}`}
-									class:off={state === 'none'}
-									class:unnamed={lesson.name.trim() === ''}
 									title="Přejmenovat"
 									onclick={() => rename(lesson.key, lesson.name)}>{shownName(lesson.name)}</button
 								>
@@ -702,7 +703,7 @@
 	onkeydown={onKindsKey}
 >
 	{#each OUTLINE_KINDS as kind (kind)}
-		{@const KindIcon = cardTypeIcon(kind)}
+		{const KindIcon = $derived(cardTypeIcon(kind))}
 		<button
 			type="button"
 			role="menuitemradio"

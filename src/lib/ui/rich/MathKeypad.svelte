@@ -209,9 +209,9 @@
 </script>
 
 {#snippet face(key: KeyDef)}
-	{@const html = faceHtml(key)}
+	{const html = $derived(faceHtml(key))}
 	{#if html}
-		<span class="face" class:tall={key.insert.includes('\\\\')} aria-hidden="true"
+		<span class={['face', { tall: key.insert.includes('\\\\') }]} aria-hidden="true"
 			>{@html html}</span
 		>
 	{:else}
@@ -225,8 +225,7 @@
 			{#each tabs as t (t.id)}
 				<button
 					type="button"
-					class="keypad-tab"
-					class:on={tab.id === t.id}
+					class={['keypad-tab', { on: tab.id === t.id }]}
 					aria-pressed={tab.id === t.id}
 					aria-label={t.name}
 					title={t.name}
@@ -240,8 +239,7 @@
 		</div>
 		<button
 			type="button"
-			class="keypad-tool"
-			class:on={searching}
+			class={['keypad-tool', { on: searching }]}
 			aria-pressed={searching}
 			title="Hledat značku"
 			aria-label="Hledat značku"
@@ -330,8 +328,7 @@
 				<div class="keypad-group" role="group" aria-label={g.name}>
 					<span class="keypad-group-name" aria-hidden="true">{g.name}</span>
 					<div
-						class="keypad-zone"
-						class:pad={g.columns !== undefined}
+						class={['keypad-zone', { pad: g.columns !== undefined }]}
 						style:grid-template-columns={g.columns ? `repeat(${g.columns}, auto)` : undefined}
 					>
 						{#each g.keys as key (key.id)}
@@ -376,7 +373,7 @@
 
 		<div class="keypad-row keypad-fixed" role="group" aria-label="Ovládání kurzoru">
 			{#each FIXED_KEYS as fk (fk.id)}
-				{@const Icon = ICONS[fk.icon]}
+				{const Icon = $derived(ICONS[fk.icon])}
 				<button
 					type="button"
 					class="key fixed"

@@ -17,6 +17,7 @@
 	 * way to it says so once under that answer, with "Vrátit zpět" (`madeUnreachable`),
 	 * and says nothing after the next edit.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import { tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import type { BlockStep, BlockV2, CourseV2 } from '$lib/domain/schema';
@@ -437,8 +438,7 @@
 {/snippet}
 
 <div
-	class="answers"
-	class:bare={!headed}
+	class={['answers', { bare: !headed }]}
 	style:--answer-tracks={tracks}
 	style:--answer-tracks-narrow={narrowTracks}
 	style:--answer-text-column={movable ? 3 : 2}
@@ -455,10 +455,9 @@
 
 	<div class="rows" bind:this={rowsEl}>
 		{#each shown as { option, index: i, key } (key)}
-			{@const carried = drag !== null && drag.moved && drag.id === option.id}
+			{const carried = $derived(drag !== null && drag.moved && drag.id === option.id)}
 			<div
-				class="row"
-				class:dragged={carried}
+				class={['row', { dragged: carried }]}
 				style:transform={carried ? `translateY(${drag!.offset}px)` : undefined}
 				animate:flip={{ duration: carried ? 0 : 150 }}
 			>
@@ -468,7 +467,7 @@
 							type="button"
 							class="grip"
 							onpointerdown={(event) => dragStart(event, i)}
-							use:grabbed={option.id}
+							{@attach fromAction(grabbed, () => option.id)}
 							aria-label={`Přesunout odpověď: ${option.text || 'bez textu'}`}
 							title="Přetažením (nebo šipkami nahoru a dolů) změníš pořadí odpovědí"
 						>
@@ -479,9 +478,7 @@
 				<div class="cell">
 					<button
 						type="button"
-						class="verb"
-						class:correct={option.is_correct}
-						class:multiple
+						class={['verb', { correct: option.is_correct, multiple }]}
 						aria-pressed={option.is_correct === true}
 						aria-label={`Správná odpověď: ${option.text || 'bez textu'}`}
 						title={option.is_correct
@@ -508,7 +505,7 @@
 						ref={ref(option.id, 'text')}
 					/>
 					{#if !isOpen(key)}
-						{@const summary = summaryOf(option)}
+						{const summary = $derived(summaryOf(option))}
 						{#if summary.length > 0}
 							<button
 								type="button"
@@ -552,8 +549,7 @@
 					{#if detailOffered}
 						<button
 							type="button"
-							class="more"
-							class:open={isOpen(key)}
+							class={['more', { open: isOpen(key) }]}
 							aria-expanded={isOpen(key)}
 							aria-controls="{uid}-detail-{i}"
 							aria-label={`Podrobnosti odpovědi ${option.text || 'bez textu'}`}
@@ -630,7 +626,7 @@
 	{/if}
 
 	{#each [...listIssues.errors, ...listIssues.warnings] as issue (issue.code)}
-		<p class="list-issue" class:warning={issue.severity === 'warning'}>
+		<p class={['list-issue', { warning: issue.severity === 'warning' }]}>
 			{issue.message}
 		</p>
 	{/each}

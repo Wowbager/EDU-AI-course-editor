@@ -2,7 +2,7 @@
  * What reading a file needs from the browser: the libraries (loaded on first use), a
  * canvas to draw a PDF page or shrink a photo, and the server to read a picture.
  */
-import { workspaceKey } from '$lib/state/versions/server';
+import { workspaceKey } from '$lib/state/versions/server-backend';
 import type { Libraries } from './read';
 import { fitSide } from './image';
 import type { ReadIO } from './types';

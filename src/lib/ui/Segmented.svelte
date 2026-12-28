@@ -35,8 +35,7 @@
 
 {#snippet row()}
 	<div
-		class="segmented"
-		class:wrap
+		class={['segmented', { wrap }]}
 		role="radiogroup"
 		aria-label={label}
 		aria-describedby={explanation ? explainId : describedby}
@@ -46,15 +45,14 @@
 				type="button"
 				role="radio"
 				aria-checked={option.value === value}
-				class:selected={option.value === value}
-				class:icon={option.icon}
+				class={{ selected: option.value === value, icon: option.icon }}
 				title={explain ? undefined : option.title}
 				data-label={option.label}
 				onclick={() => onchange(option.value)}
 			>
 				<span>
 					{#if option.icon}
-						{@const Icon = option.icon}
+						{const Icon = $derived(option.icon)}
 						<Icon size={16} />
 					{/if}
 					{option.label}

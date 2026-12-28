@@ -54,11 +54,11 @@
 </script>
 
 {#each fields as spec (spec.level + spec.path)}
-	{@const value = read(spec.path)}
-	{@const hint = hintFor(spec)}
-	{@const match = search?.marks(spec.level, spec.path) === true}
+	{const value = $derived(read(spec.path))}
+	{const hint = $derived(hintFor(spec))}
+	{const match = $derived(search?.marks(spec.level, spec.path) === true)}
 	{#if spec.kind === 'toggle'}
-		<div class="toggle-row" class:match>
+		<div class={['toggle-row', { match }]}>
 			<Toggle
 				label={spec.label}
 				{hint}
@@ -67,14 +67,16 @@
 			/>
 		</div>
 	{:else if spec.kind === 'select' && spec.display === 'segmented'}
-		{@const current = asText(value) ?? ''}
+		{const current = $derived(asText(value) ?? '')}
 		<!-- The number in "3 – splňuje" is the order the segments already show; without it
 		     a four- or five-step scale fits on one row. -->
-		{@const options = (spec.options ?? []).map((o) => ({
-			value: o.value,
-			label: o.label.replace(/^\d+ – /, '')
-		}))}
-		<div class="field-row" class:match>
+		{const options = $derived(
+			(spec.options ?? []).map((o) => ({
+				value: o.value,
+				label: o.label.replace(/^\d+ – /, '')
+			}))
+		)}
+		<div class={['field-row', { match }]}>
 			<div class="field-label">
 				<span>{spec.label}</span>
 				{#if hint}<span class="hint" id={hintId(spec)}>{hint}</span>{/if}
@@ -96,7 +98,7 @@
 			</div>
 		</div>
 	{:else if spec.kind === 'select'}
-		<div class="field-row" class:match>
+		<div class={['field-row', { match }]}>
 			<div class="field-label">
 				<span>{spec.label}</span>
 				{#if hint}<span class="hint" id={hintId(spec)}>{hint}</span>{/if}
@@ -124,7 +126,7 @@
 			</div>
 		</div>
 	{:else if spec.display === 'datetime'}
-		<div class="field-row" class:match>
+		<div class={['field-row', { match }]}>
 			<div class="field-label">
 				<span>{spec.label}</span>
 				{#if hint}<span class="hint" id={hintId(spec)}>{hint}</span>{/if}
@@ -134,7 +136,7 @@
 			</div>
 		</div>
 	{:else}
-		<div class="field-row" class:match>
+		<div class={['field-row', { match }]}>
 			<div class="field-label">
 				<span>{spec.label}</span>
 				{#if hint}<span class="hint" id={hintId(spec)}>{hint}</span>{/if}

@@ -3,7 +3,7 @@
  *
  *  - this browser (IndexedDB), always tried first — it works offline and without
  *    anything on the server;
- *  - the editor's own server, under a per-browser key (`server.ts`), so that
+ *  - the editor's own server, under a per-browser key (`server-backend.ts`), so that
  *    clearing site data does not have to mean losing the history.
  *
  * The interface is shaped for the login that is coming: a backend answers for "the

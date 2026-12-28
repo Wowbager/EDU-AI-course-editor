@@ -13,7 +13,7 @@ import { lessonEvents } from '$lib/server/ai/lesson';
 import { fakeChat } from '$lib/server/ai/fake';
 import type { Chat } from '$lib/server/ai/provider';
 
-vi.mock('$lib/state/versions/server', () => ({ workspaceKey: () => 'k'.repeat(43) }));
+vi.mock('$lib/state/versions/server-backend', () => ({ workspaceKey: () => 'k'.repeat(43) }));
 
 /** A model that answers every card turn with `card`, as the tool call it was asked for. */
 const cardChat =

@@ -404,7 +404,7 @@
 				JSON, který si můžeš kdykoli načíst tlačítkem <strong>Nahrát</strong>. Jen soubor přežije i
 				vymazání dat prohlížeče.
 			</p>
-			<p class:at-risk={!backedUp}>
+			<p class={{ 'at-risk': !backedUp }}>
 				{#if backedUp}
 					Stažený soubor odpovídá tomu, co je teď na obrazovce.
 				{:else if exportedJson === null}

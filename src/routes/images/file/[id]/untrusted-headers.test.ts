@@ -18,7 +18,7 @@ vi.mock('$lib/server/image-fetch-guard', () => ({
 		})
 	})
 }));
-vi.mock('$env/dynamic/private', () => ({ env: {} }));
+vi.mock('$lib/server/env', () => ({ env: {} }));
 
 import { GET as file } from './+server';
 import { GET as preview } from '../../../preview-image/+server';

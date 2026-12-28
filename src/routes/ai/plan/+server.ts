@@ -7,7 +7,7 @@
  *
  * Same provider, key and limits as the other AI routes (`server/ai/route.ts`).
  */
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/env';
 import { MAX_CONTEXT_CHARS, MAX_MATERIALS_CHARS } from '$lib/domain/authoring';
 import { planRequestSchema } from '$lib/domain/plan';
 import { makePlan } from '$lib/server/ai/lesson';

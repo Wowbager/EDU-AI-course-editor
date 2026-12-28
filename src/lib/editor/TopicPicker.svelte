@@ -318,10 +318,13 @@
 		{#if topics.length > 0}
 			<ul class="chosen" bind:this={list}>
 				{#each topics as topic (topic.dimensionIndex)}
-					{@const where = place.get(topic.dimensionIndex)}
-					{@const dim = dimensionAt(topic.dimensionIndex)}
-					{@const skillName = where?.skill.name ?? dim?.name ?? 'neznámá dovednost'}
-					<li data-dimension={topic.dimensionIndex} class:flash={flashed === topic.dimensionIndex}>
+					{const where = $derived(place.get(topic.dimensionIndex))}
+					{const dim = $derived(dimensionAt(topic.dimensionIndex))}
+					{const skillName = $derived(where?.skill.name ?? dim?.name ?? 'neznámá dovednost')}
+					<li
+						data-dimension={topic.dimensionIndex}
+						class={{ flash: flashed === topic.dimensionIndex }}
+					>
 						<button
 							type="button"
 							class="what"
@@ -435,12 +438,11 @@
 					</button>
 					<div class="subject">{skill.name}</div>
 					{#each levelChoices as l (l.dimension.dimension_index)}
-						{@const index = l.dimension.dimension_index}
-						{@const used = taken.has(index)}
+						{const index = $derived(l.dimension.dimension_index)}
+						{const used = $derived(taken.has(index))}
 						<button
 							type="button"
-							class="choice"
-							class:current={index === editing}
+							class={['choice', { current: index === editing }]}
 							disabled={used}
 							aria-current={index === editing ? 'true' : undefined}
 							onclick={() => pickLevel(l.dimension)}

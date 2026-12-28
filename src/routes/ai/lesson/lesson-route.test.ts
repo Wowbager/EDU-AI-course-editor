@@ -10,7 +10,7 @@ import {
 } from '$lib/domain/lesson-writing';
 
 const state = vi.hoisted(() => ({ env: {} as Record<string, string>, owner: 'owner' }));
-vi.mock('$env/dynamic/private', () => ({
+vi.mock('$lib/server/env', () => ({
 	env: new Proxy({}, { get: (_t, key) => state.env[key as string] })
 }));
 vi.mock('$lib/server/versions/http', () => ({ ownerOf: () => state.owner }));
