@@ -15,6 +15,7 @@
 import { escapePlainLines, looksLikeHtml, looksLikeMarkdown } from './app-dialect';
 import {
 	ALWAYS_MARKDOWN,
+	hardBreak,
 	paragraph,
 	pushInline,
 	sameDoc,
@@ -218,33 +219,40 @@ const DELIMITER: Record<string, string> = { bold: '**', italic: '*', strike: '~~
  * written apart, `**a** ***b***`, which looks the same: only its spaces lose formatting.
  */
 function inline(content: DocNode[], ctx: Context): string {
-	const apart = write(splitEdgeSpace(content, false), ctx);
-	const nested = write(splitEdgeSpace(content, true), ctx);
-	return nested === apart || readsBack(nested, content) ? nested : apart;
+	const apart = write(splitEdgeSpace(content, false), ctx, false);
+	const nested = write(splitEdgeSpace(content, true), ctx, true);
+	if (nested === apart) return apart;
+	const read = words(nested);
+	// Or it reads as well as `apart` does: an address written with `%28` for `(` never
+	// comes back as it was, and says nothing about the formatting beside it.
+	return read !== undefined && (sameDoc(read, withoutSpaces(content)) || same(read, words(apart)))
+		? nested
+		: apart;
 }
 
-/** Whether every word, formula and picture comes back with its own formatting. */
-function readsBack(markdown: string, content: DocNode[]): boolean {
+const same = (a: DocNode, b: DocNode | undefined) => b !== undefined && sameDoc(a, b);
+
+/** What one paragraph of Markdown reads as, without its spaces; undefined when it is not one. */
+function words(markdown: string): DocNode | undefined {
 	const read = parseMarkdown(markdown, ALWAYS_MARKDOWN);
-	const [only, ...more] = read.doc.content ?? [];
-	return (
-		read.unsupported.length === 0 &&
-		more.length === 0 &&
-		sameDoc(withoutSpaces(only?.content ?? []), withoutSpaces(content))
-	);
+	const content = read.doc.content ?? [];
+	if (read.unsupported.length > 0 || content.length !== 1) return undefined;
+	return withoutSpaces(content[0].content ?? []);
 }
 
+/** Every word, formula and picture with its own formatting: what the pupil can see of it. */
 function withoutSpaces(content: DocNode[]): DocNode {
 	const out: DocNode[] = [];
 	for (const node of content) {
 		if (node.type === 'text' && !isCode(node))
 			pushInline(out, { ...node, text: (node.text ?? '').replace(/\s+/g, '') });
+		else if (node.type === 'hardBreak') out.push(hardBreak());
 		else if (!isEmptyMath(node)) pushInline(out, node);
 	}
 	return paragraph(out);
 }
 
-function write(pieces: DocNode[], ctx: Context): string {
+function write(pieces: DocNode[], ctx: Context, nested: boolean): string {
 	let out = '';
 	let stack: Mark[] = [];
 	let atLineStart = true;
@@ -257,8 +265,9 @@ function write(pieces: DocNode[], ctx: Context): string {
 			else if (mark.type !== 'code') out += DELIMITER[mark.type];
 		}
 	};
-	/** How many pieces from `at` on carry the mark: the one that goes on longest opens first. */
+	/** How many pieces from `at` on carry the mark: nested, the one that goes on longest opens first. */
 	const reach = (mark: Mark, at: number) => {
+		if (!nested) return 0;
 		let end = at;
 		while (pieces[end]?.marks?.some((m) => sameMark(m, mark))) end++;
 		return end - at;

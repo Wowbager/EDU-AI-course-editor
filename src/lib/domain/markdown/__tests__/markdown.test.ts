@@ -221,6 +221,40 @@ describe('writing Markdown the app shows the same way', () => {
 		expect(md).toBe('**a** **~~b~~** ***~~c~~***');
 	});
 
+	it('keeps formatting that changes inside a word as it was written before nesting', () => {
+		const strike: Mark = { type: 'strike' };
+		const italic: Mark = { type: 'italic' };
+		const bold: Mark = { type: 'bold' };
+		expect(
+			serializeMarkdown(p(text('.', [italic, strike]), text('ráno', [strike])), ALWAYS_MARKDOWN)
+		).toBe('*~~.~~*~~ráno~~');
+		expect(
+			serializeMarkdown(
+				p(text('ráno', [bold, italic]), text('ráno.', [italic]), text(', x', [bold, italic])),
+				ALWAYS_MARKDOWN
+			)
+		).toBe('***ráno****ráno.**, x***');
+	});
+
+	it('nests beside a line break in bold and an address that is rewritten', () => {
+		const bold: Mark = { type: 'bold' };
+		const sentence = [
+			text('a ', [bold]),
+			text('b', [bold, { type: 'italic' }]),
+			text(' c', [bold])
+		];
+		expect(
+			serializeMarkdown(
+				p(...sentence, { ...hardBreak(), marks: [bold] }, text('d', [bold])),
+				SNIFFED
+			)
+		).toBe('**a *b* c**\n**d**');
+		const link: Mark = { type: 'link', attrs: { href: 'https://a.cz/x_(y)' } };
+		expect(serializeMarkdown(p(...sentence, text(' '), text('web', [link])), SNIFFED)).toBe(
+			'**a *b* c** [web](https://a.cz/x_%28y%29)'
+		);
+	});
+
 	it('writes formatting that overlaps without nesting so that every word keeps its own', () => {
 		const md = serializeMarkdown(
 			p(
