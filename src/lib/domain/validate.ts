@@ -785,8 +785,13 @@ function checkVectors(
 	skillConfig: SkillConfig | null | undefined,
 	add: Add
 ) {
-	const gpf = block.gpf;
-	if (gpf === undefined) return;
+	if (block.gpf === undefined) return;
+	// The admin writes `[]` for a card with no skills; to the app that is no vector at all.
+	const filled = (vector: number[] | undefined) => (vector?.length ? vector : undefined);
+	const gpf = {
+		relation_vector: filled(block.gpf.relation_vector),
+		elo_vector: filled(block.gpf.elo_vector)
+	};
 	const expected = dimensionCount(skillConfig);
 	const cardName = blockLabel(doc, block);
 
