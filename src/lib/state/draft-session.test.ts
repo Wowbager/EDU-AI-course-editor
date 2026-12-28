@@ -192,6 +192,41 @@ describe('the draft of the open course', () => {
 		expect(storage.getItem(draftKeyFor('KURZ_B'))).toBeNull();
 	});
 
+	it('a course that is not saved is not left, and the banner keeps the reason', () => {
+		const { storage, store, session } = setup();
+		storage.setItem(OPEN_KEY, 'KURZ_A');
+		storage.setItem(draftKeyFor('KURZ_A'), draftText('KURZ_A', 'A'));
+		session.restore();
+		session.conflict();
+		expect(session.leave()).toBe(true);
+		store.apply((d) => ({ doc: { ...d, name: 'Upravený' }, description: 'Název' }));
+		expect(session.leave()).toBe(false);
+		expect(session.message).toMatch(/v jiné kartě.*Kurz proto zůstal otevřený\.$/);
+	});
+
+	it('an unreadable draft does not hold the untouched course shown instead of it', () => {
+		const { storage, store, session } = setup();
+		storage.setItem(OPEN_KEY, 'KURZ_A');
+		storage.setItem(draftKeyFor('KURZ_A'), JSON.stringify({ format: 99, doc: {} }));
+		expect(session.restore()).toBe(false);
+		store.load(emptyCourse('KURZ_B', 'B'));
+		store.dirty = false;
+		expect(session.leave()).toBe(true);
+	});
+
+	it('a course opened from its durable copy can be left untouched though storage is full', () => {
+		const { storage, store, session } = setup();
+		storage.limit = 80;
+		store.load(emptyCourse('KURZ_A', 'A'));
+		store.dirty = true;
+		session.use('KURZ_A');
+		session.markArchived('KURZ_A');
+		expect(session.leave()).toBe(true);
+		expect(session.status).toBe('error');
+		store.apply((d) => ({ doc: { ...d, name: 'Upravený' }, description: 'Název' }));
+		expect(session.leave()).toBe(false);
+	});
+
 	it('replacement backs up the blocked key before writing', () => {
 		const { storage, session } = setup();
 		storage.setItem(DRAFT_KEY, '{broken');

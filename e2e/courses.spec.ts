@@ -189,7 +189,7 @@ test('a course whose edits could not be saved is not left behind', async ({ page
 	const banner = page.locator('.recovery');
 	await switcher(page).click();
 	await row(page, /Společný/).click();
-	await expect(banner).toContainText('Kurz zůstal otevřený');
+	await expect(banner).toContainText('Kurz proto zůstal otevřený');
 	await expect(name(page)).toHaveValue('Druhý s úpravou');
 	await importFixture(page);
 	await expect(name(page)).toHaveValue('Druhý s úpravou');

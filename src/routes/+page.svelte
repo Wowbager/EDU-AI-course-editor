@@ -27,6 +27,7 @@
 	import { listArchivedDrafts, readArchivedDraft } from '$lib/state/draft-archive';
 	import type { CourseSummary } from '$lib/domain/versions';
 	import { readLayout, writeLayout } from '$lib/state/layout-prefs';
+	import { restoreShown } from '$lib/state/deleted-pictures';
 	import { DocStore } from '$lib/state/doc-store.svelte';
 	import { ai } from '$lib/state/ai.svelte';
 	import { aiPanel } from '$lib/state/ai-panel.svelte';
@@ -65,6 +66,7 @@
 	import { cardsCount, counted } from '$lib/domain/plural';
 
 	const store = new DocStore();
+	store.onundo = () => void restoreShown(store.source);
 	setStore(store);
 	setStepView(new StepView());
 	/**
@@ -380,7 +382,9 @@
 		}
 		recovery?.use(id);
 		if (archived !== null) recovery?.markArchived(id);
-		recovery?.flush();
+		// A draft that could not be read is kept aside before the saved version replaces it.
+		if (local !== null && draft === null) recovery?.replace();
+		else recovery?.flush();
 		inherited = false;
 		importNotes = [];
 		importError = null;

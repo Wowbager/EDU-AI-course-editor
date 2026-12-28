@@ -31,6 +31,10 @@ export interface DraftDeps {
 export class DraftSession {
 	status = $state<'saving' | 'saved' | 'error' | 'blocked'>('saving');
 	message = $state('');
+	/** Why saving is stuck, kept when the teacher closes the message. */
+	#reason = '';
+	/** The course as it was opened from its durable copy. */
+	#opened: string | null = null;
 	#known: string | null = null;
 	/**
 	 * What the stored draft holds, without its timestamp. A flush that changes
@@ -83,8 +87,10 @@ export class DraftSession {
 			if (key === DRAFT_KEY) this.#migrateLegacy(draft);
 			return true;
 		} catch {
+			// What could not be read says nothing about the course now on screen.
+			this.#knownPayload = null;
 			this.status = 'blocked';
-			this.message =
+			this.#reason = this.message =
 				'Uložený koncept nelze načíst nebo úložiště není dostupné. Původní data nebyla přepsána.';
 			return false;
 		}
@@ -125,6 +131,7 @@ export class DraftSession {
 		this.#key = draftKeyFor(courseId);
 		this.#known = this.#storage.getItem(this.#key);
 		this.#knownPayload = this.#payloadOfStored(this.#known);
+		this.#opened = null;
 		this.status = 'saving';
 		this.message = '';
 		writeOpenCourse(this.#storage, courseId);
@@ -165,6 +172,7 @@ export class DraftSession {
 
 	/** A durable copy of this course is known to exist (read back from the archive). */
 	markArchived(courseId: string) {
+		if (this.#key === draftKeyFor(courseId)) this.#opened = serialiseToJson(this.#store.source, 0);
 		this.#archived.add(courseId);
 	}
 
@@ -245,7 +253,7 @@ export class DraftSession {
 			}).catch(() => {});
 		} catch {
 			this.status = 'error';
-			this.message =
+			this.#reason = this.message =
 				'Koncept se nepodařilo uložit. Nezavírej tuto kartu; úložiště může být plné nebo zakázané.';
 		}
 	}
@@ -253,27 +261,30 @@ export class DraftSession {
 	/**
 	 * Called before another course takes this one's place: saves it, and answers whether it
 	 * may be left. It may not while saving is paused or failing and the course holds edits no
-	 * storage has; the banner then says so, with its button to save them.
+	 * storage has; the banner then says why, with its button to save them.
 	 */
 	leave(): boolean {
 		this.flush();
 		if (this.status !== 'blocked' && this.status !== 'error') return true;
 		if (!this.#unsaved()) return true;
-		this.message = 'Kurz zůstal otevřený: jeho poslední úpravy ještě nejsou uložené.';
+		this.message = `${this.#reason} Kurz proto zůstal otevřený.`;
 		return false;
 	}
 
 	/** The course differs from what this tab last read or wrote. */
 	#unsaved(): boolean {
-		if (this.#knownPayload === null) return this.#store.dirty;
-		const known = JSON.parse(this.#knownPayload) as { doc: string };
-		return known.doc !== serialiseToJson(this.#store.source, 0);
+		const known =
+			this.#knownPayload === null
+				? this.#opened
+				: (JSON.parse(this.#knownPayload) as { doc: string }).doc;
+		if (known === null) return this.#store.dirty;
+		return known !== serialiseToJson(this.#store.source, 0);
 	}
 
 	conflict() {
 		clearTimeout(this.#timer);
 		this.status = 'blocked';
-		this.message =
+		this.#reason = this.message =
 			'Koncept v úložišti se změnil v jiné kartě. Automatické ukládání je pozastaveno, aby se práce nepřepsala.';
 	}
 
@@ -289,7 +300,7 @@ export class DraftSession {
 			this.flush();
 		} catch {
 			this.status = 'blocked';
-			this.message = 'Původní koncept nelze zálohovat. Nebyl přepsán.';
+			this.#reason = this.message = 'Původní koncept nelze zálohovat. Nebyl přepsán.';
 		}
 	}
 
