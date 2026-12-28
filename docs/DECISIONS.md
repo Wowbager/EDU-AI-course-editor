@@ -3373,6 +3373,14 @@ unless the moved card was the open one. A selected loose card opens the backpack
 tree always shows where the open card is. On the rail the backpack button unfolds the
 panel and opens the backpack, instead of a second, narrow backpack.
 
+## Round 43 — a card's name and its actions share the row
+
+A user's screenshot: the open card read „Porovnej slov…“, because its buttons covered both
+lines of the row. **The buttons sit on the second line**, beside the number of steps, so
+the name has the same width with and without them. **The button that folds the lesson
+panel is beside the course's box**, not on its corner. Rejected: showing the buttons only
+on hover (the open card's are there on purpose, Round 9).
+
 ## Still open
 
 Blockers and questions, in the order they will bite. Defects a teacher can hit today
