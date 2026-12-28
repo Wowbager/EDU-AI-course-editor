@@ -3381,6 +3381,23 @@ the name has the same width with and without them. **The button that folds the l
 panel is beside the course's box**, not on its corner. Rejected: showing the buttons only
 on hover (the open card's are there on purpose, Round 9).
 
+## Round 44 — small open decisions, settled
+
+The owner left the decisions that do not shape what a teacher sees to best practice.
+
+- **A course whose edits could not be saved is not left** (`DraftSession.leave`): opening
+  another, a new one or a file stops, and the draft banner says why. Rejected: a confirm
+  that offers to lose the work.
+- **A deleted picture's file stays 30 days** (`TRASH_DAYS`), and as long as a saved version
+  shows it, so Zpět and the teacher's other courses keep it. Until then its address still
+  works for whoever has it. Rejected: looking for its uses in every course, since drafts
+  live in browsers the server cannot see.
+- **„Zastavit“ holds**: a new batch does not start the cards the teacher stopped; „Dopsat
+  zbytek“ does.
+- **An empty skill vector is no vector** in validation, as in the app. The file keeps its `[]`.
+- **The `fsrs.initial_*` names stay.** The format spec, the admin and its courses write them;
+  only the app reads `stability` and `difficulty`, so the app is the side to change.
+
 ## Still open
 
 Blockers and questions, in the order they will bite. Defects a teacher can hit today
