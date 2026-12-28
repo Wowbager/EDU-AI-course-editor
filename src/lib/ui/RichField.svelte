@@ -13,8 +13,6 @@
 	import { onDestroy, onMount, tick as settled, untrack } from 'svelte';
 	import {
 		Bold,
-		BetweenHorizontalEnd,
-		BetweenVerticalEnd,
 		CodeXml,
 		Ellipsis,
 		Heading,
@@ -25,7 +23,6 @@
 		ListOrdered,
 		Sigma,
 		Table,
-		Trash,
 		Type,
 		CircleQuestionMark
 	} from '@lucide/svelte';
@@ -37,12 +34,13 @@
 	import { useNotices, useStore } from './context';
 	import Menu from './Menu.svelte';
 	import MenuItem from './MenuItem.svelte';
-	import MenuSeparator from './MenuSeparator.svelte';
 	import { pagePress } from './press';
 	import { FORMULA_ROW, createRichEditor, type RichEditor } from './rich/editor';
 	import { EditRun } from '$lib/state/edit-run';
 	import { mathField, type MathFieldApi } from './rich/mathfield';
 	import MathKeypad from './rich/MathKeypad.svelte';
+	import TableControls from './rich/TableControls.svelte';
+	import TableSizePicker from './rich/TableSizePicker.svelte';
 	import type { ProfileId } from './rich/keypad-data';
 	import { mathSettingsOf } from '$lib/domain/math-settings';
 	import ImagePickerModal from './ImagePickerModal.svelte';
@@ -100,7 +98,7 @@
 
 	let wrapper = $state<HTMLElement | null>(null);
 	let host = $state<HTMLElement | null>(null);
-	let rich: RichEditor | null = null;
+	let rich = $state.raw<RichEditor | null>(null);
 	let ready = $state(false);
 	/** Bumped on every editor transaction, so the toolbar redraws its pressed buttons. */
 	let tick = $state(0);
@@ -320,6 +318,22 @@
 		void tick;
 		return active('table');
 	});
+
+	/** An edit of a table made by its controls: an undo step of its own. */
+	function actOnTable(transaction: Transaction) {
+		const e = editor();
+		if (!e) return;
+		endRun();
+		e.view.focus();
+		e.view.dispatch(transaction.setMeta('teacher', true).scrollIntoView());
+		endRun();
+	}
+
+	function insertTable(rows: number, cols: number) {
+		endRun();
+		run((c) => c.insertTable({ rows, cols, withHeaderRow: true }).run());
+		endRun();
+	}
 
 	// ─── Formula row ────────────────────────────────────────────────────────
 
@@ -658,6 +672,10 @@
 		</div>
 	{/if}
 
+	{#if focused && !disabled && ready && !inline && host && rich}
+		<TableControls editor={rich.editor} {host} {tick} act={actOnTable} />
+	{/if}
+
 	{#if focused && !disabled}
 		{#if mathPos !== null}
 			{#key mathPos}
@@ -821,6 +839,7 @@
 						aria-pressed={active('heading')}
 						title="Nadpis (napiš ## a mezeru)"
 						aria-label="Nadpis"
+						disabled={inTable}
 						onmousedown={keepFocus}
 						onclick={() => run((c) => c.toggleHeading({ level: 2 }).run())}
 						><Heading size={16} /></button
@@ -830,6 +849,7 @@
 						class={['tool', { on: list !== 'none' }]}
 						title={LIST_STEPS[list].title}
 						aria-label={LIST_STEPS[list].label}
+						disabled={inTable}
 						onmousedown={keepFocus}
 						onclick={cycleList}
 						>{#if list === 'ordered'}<ListOrdered size={16} />{:else}<List size={16} />{/if}</button
@@ -840,6 +860,7 @@
 						aria-pressed={active('blockquote')}
 						title="Citace (napiš > a mezeru)"
 						aria-label="Citace"
+						disabled={inTable}
 						onmousedown={keepFocus}
 						onclick={() => run((c) => c.toggleBlockquote().run())}
 						><span class="quote-glyph" aria-hidden="true">„“</span></button
@@ -862,37 +883,11 @@
 						onmousedown={keepFocus}
 						onclick={openImage}><ImageIcon size={16} /></button
 					>
+					<Menu label="Tabulka" icon={Table} class="table-menu" disabled={inTable}>
+						<TableSizePicker onpick={insertTable} />
+					</Menu>
 				{/if}
 				<Menu label="Další formátování" icon={Ellipsis} placement="bottom-end">
-					{#if !inline}
-						{#if inTable}
-							<MenuItem
-								icon={BetweenHorizontalEnd}
-								onclick={() => run((c) => c.addRowAfter().run())}>Přidat řádek</MenuItem
-							>
-							<MenuItem
-								icon={BetweenVerticalEnd}
-								onclick={() => run((c) => c.addColumnAfter().run())}>Přidat sloupec</MenuItem
-							>
-							<MenuItem icon={Trash} onclick={() => run((c) => c.deleteRow().run())}
-								>Smazat řádek</MenuItem
-							>
-							<MenuItem icon={Trash} onclick={() => run((c) => c.deleteColumn().run())}
-								>Smazat sloupec</MenuItem
-							>
-							<MenuItem icon={Trash} onclick={() => run((c) => c.deleteTable().run())}
-								>Smazat tabulku</MenuItem
-							>
-						{:else}
-							<MenuItem
-								icon={Table}
-								onclick={() =>
-									run((c) => c.insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run())}
-								>Tabulka</MenuItem
-							>
-						{/if}
-						<MenuSeparator />
-					{/if}
 					<MenuItem icon={CodeXml} onclick={showSource}>Upravit jako text (Markdown)</MenuItem>
 				</Menu>
 			</div>
@@ -915,6 +910,7 @@
 
 <style>
 	.rich-field {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
@@ -1016,16 +1012,47 @@
 		background: none;
 		padding: 0;
 	}
+	/* Room under and beside a table for its +, always there, so that nothing moves when it shows. */
+	.surface :global(.rich-content .tableWrapper) {
+		margin: 0;
+		padding: 0 18px 20px 0;
+		overflow-x: auto;
+	}
+	/* Each cell draws its own lines: collapsed ones stay behind when a row is carried. */
 	.surface :global(.rich-content table) {
-		border-collapse: collapse;
-		margin: 0 0 0.6em;
+		border-collapse: separate;
+		border-spacing: 0;
+		border: solid var(--e-border);
+		border-width: 1px 0 0 1px;
 	}
 	.surface :global(.rich-content td),
 	.surface :global(.rich-content th) {
-		border: 1px solid var(--e-border);
-		padding: 2px 8px;
+		border: solid var(--e-border);
+		border-width: 0 1px 1px 0;
+		padding: 4px 8px;
 		min-width: 3em;
 		vertical-align: top;
+		/* As in the app: a column is as wide as its longest word, and a wide table scrolls. */
+		overflow-wrap: break-word;
+	}
+	.surface :global(.rich-content .selectedCell) {
+		background: var(--primary-dark-08);
+	}
+	.surface :global(.rich-content .aside) {
+		transition: transform 0.15s;
+	}
+	.surface :global(.rich-content .carried) {
+		position: relative;
+		z-index: 1;
+		background: var(--surface);
+		box-shadow: var(--shadow-medium);
+	}
+	/* One lifted line, not a row of lifted cells: no shadow where they meet. */
+	.surface :global(.rich-content .carried.row) {
+		clip-path: inset(-20px 0);
+	}
+	.surface :global(.rich-content .carried.column) {
+		clip-path: inset(0 -20px);
 	}
 	.surface :global(.rich-content th) {
 		font-weight: 600;
@@ -1129,6 +1156,18 @@
 	}
 	.row :global(.menu) {
 		margin-left: auto;
+	}
+	/* One of the tools, though it opens a panel: it looks and sits like them. */
+	.row :global(.table-menu) {
+		margin-left: 0;
+	}
+	.row :global(.table-menu .menu-trigger) {
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-xs);
 	}
 
 	.panel {

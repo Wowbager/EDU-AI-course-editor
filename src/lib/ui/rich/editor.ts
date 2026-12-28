@@ -16,9 +16,8 @@ import { Blockquote } from '@tiptap/extension-blockquote';
 import { Heading } from '@tiptap/extension-heading';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { Image } from '@tiptap/extension-image';
-import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
-import { Slice, type Node as PMNode } from '@tiptap/pm/model';
+import { Slice, type Node as PMNode, type Schema } from '@tiptap/pm/model';
 import { NodeSelection, type Transaction } from '@tiptap/pm/state';
 import {
 	parseMarkdown,
@@ -32,6 +31,7 @@ import { parsePlainText } from '$lib/domain/markdown/parse';
 import { ListInputRules } from './lists';
 import { MathNode } from './math';
 import { IMAGE_URL, cleanPastedHtml, pastedTextIsMarkdown } from './paste';
+import { dropIntoCell, pasteIntoCell, tableExtensions } from './table';
 
 export interface RichEditorOptions {
 	element: HTMLElement;
@@ -106,20 +106,27 @@ export function createRichEditor(options: RichEditorOptions) {
 				class: 'rich-content',
 				'data-rich': dialect.inline ? 'inline' : 'block'
 			},
+			// Room below and beside the caret for a table's +, when it scrolls into sight.
+			scrollMargin: { top: 5, left: 5, bottom: 24, right: 24 },
+			scrollThreshold: { top: 0, left: 0, bottom: 24, right: 24 },
 			transformPastedHTML: cleanPastedHtml,
 			clipboardTextParser: (text, $context, plain) => textToSlice(editor, text, plain, dialect),
 			clipboardTextSerializer: (slice) => {
 				const copied: DocNode = { type: 'doc', content: sliceBlocks(slice) as DocNode[] };
 				return typedText(copied) ?? serializeMarkdown(copied, { sniffed: true });
 			},
-			handlePaste: (_view, event) => takeFiles(event.clipboardData, options),
-			handleDrop: (view, event) => {
+			handlePaste: (view, event, slice) =>
+				takeFiles(event.clipboardData, options) ||
+				pasteIntoCell(view, slice, () => oneLine(view.state.schema, slice)),
+			handleDrop: (view, event, slice, moved) => {
 				const drop = event as DragEvent;
 				// The picture goes where it was dropped, not where the caret happened to be.
 				const at = view.posAtCoords({ left: drop.clientX, top: drop.clientY });
-				return takeFiles(drop.dataTransfer, options, () => {
+				const placed = takeFiles(drop.dataTransfer, options, () => {
 					if (at) editor.commands.setTextSelection(at.pos);
 				});
+				if (placed || !at) return placed;
+				return dropIntoCell(view, slice, at.pos, moved, () => oneLine(view.state.schema, slice));
 			},
 			handleKeyDown: (_view, event) => {
 				if (event.isComposing) return false;
@@ -280,10 +287,7 @@ function extensions(options: RichEditorOptions) {
 					}
 				}),
 				ListInputRules,
-				Table.configure({ resizable: false }),
-				TableRow,
-				TableHeader,
-				TableCell
+				...tableExtensions
 			];
 	return [
 		StarterKit.configure({
@@ -342,6 +346,12 @@ function sliceBlocks(slice: Slice): JSONContent[] {
 	});
 	if (inlineRun.length) nodes.push({ type: 'paragraph', content: inlineRun });
 	return nodes;
+}
+
+/** All a slice holds on one line, open at both ends to flow into the line it lands in. */
+function oneLine(schema: Schema, slice: Slice): Slice {
+	const line = toOneLine({ type: 'doc', content: sliceBlocks(slice) as DocNode[] });
+	return Slice.maxOpen(schema.nodeFromJSON(line).content);
 }
 
 /** Pasted plain text: Markdown when it reads as Markdown, words and line breaks when not. */
