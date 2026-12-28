@@ -575,7 +575,7 @@
 		const place = { ...target, field: target.field };
 		const before = store.doc;
 		store.endEdit();
-		return store.apply((d) => appendPicture(d, place, src, inline)).doc !== before;
+		return store.apply((d) => appendPicture(d, place, src, dialect)).doc !== before;
 	}
 
 	// ─── Source view ────────────────────────────────────────────────────────

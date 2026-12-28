@@ -22,6 +22,8 @@ import type {
 	StepType
 } from './schema';
 import type { Ref } from './ref';
+import { canEditVisually, parseMarkdown, serializeMarkdown } from './markdown';
+import { ALWAYS_MARKDOWN, text as textNode, type MarkdownDialect } from './markdown/doc';
 import { lessonLabel } from './naming';
 import { deepCopy } from './clone';
 import { MEMBERS_KEY, membersOf } from './card-view';
@@ -162,13 +164,13 @@ function mapAt(doc: CourseV2, ref: Ref, apply: <T extends object>(node: T) => T)
 /**
  * A picture at the end of the text `ref` addresses: for one whose upload ended after the
  * teacher had left the field it was pasted into. The document comes back as it is when
- * that text's place is gone. `inline` is a text of one line (an answer).
+ * that text's place is gone.
  */
 export function appendPicture(
 	doc: CourseV2,
 	ref: Ref & { field: string },
 	src: string,
-	inline: boolean
+	dialect: MarkdownDialect
 ): CommandResult {
 	const path = ref.field.split('.');
 	let placed = false;
@@ -178,12 +180,38 @@ export function appendPicture(
 			(at, key) => (at as Record<string, unknown> | undefined)?.[key],
 			node
 		);
-		const before = typeof text === 'string' ? text.trimEnd() : '';
-		const gap = before === '' ? '' : inline ? ' ' : '\n\n';
-		return deepSet(node, path, `${before}${gap}![](${src})`) as typeof node;
+		return deepSet(
+			node,
+			path,
+			withPicture(typeof text === 'string' ? text : '', src, dialect)
+		) as typeof node;
 	});
 	// The teacher is somewhere else and stays there; an undo shows them what it took back.
 	return { doc: placed ? next : doc, undoRef: ref, description: 'Obrázek vložen' };
+}
+
+/**
+ * Written the way the visual editor writes it, because a picture turns a plain text into
+ * Markdown and `2*3*4` then has to be escaped. A text that editor cannot hold is left as
+ * it is, with the picture after it.
+ */
+function withPicture(before: string, src: string, dialect: MarkdownDialect): string {
+	const picture = `![](${src})`;
+	if (before.trim() === '') return picture;
+	if (!canEditVisually(before, dialect))
+		return `${before.trimEnd()}${dialect.inline ? ' ' : '\n\n'}${picture}`;
+	const root = parseMarkdown(before, dialect).doc;
+	const [image] = parseMarkdown(picture, ALWAYS_MARKDOWN).doc.content ?? [];
+	const blocks = root.content ?? [];
+	const last = blocks.at(-1);
+	const content =
+		dialect.inline && last !== undefined
+			? [
+					...blocks.slice(0, -1),
+					{ ...last, content: [...(last.content ?? []), textNode(' '), ...(image.content ?? [])] }
+				]
+			: [...blocks, image];
+	return serializeMarkdown({ ...root, content }, dialect);
 }
 
 function mapOption(

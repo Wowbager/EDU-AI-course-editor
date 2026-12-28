@@ -171,3 +171,33 @@ test('an upload that fails after the card was left is still said', async ({ page
 	release();
 	await expect(toast(page)).toContainText('Obrázek se do textu nevložil. Nahrání se nepovedlo.');
 });
+
+test("typing goes on as one undo step when another card's picture arrives", async ({ page }) => {
+	const release = await holdUpload(page);
+	const name = page.getByRole('textbox', { name: 'Název karty' });
+	await cards(page).nth(0).click();
+	await pastePictures(page, 1);
+	await cards(page).nth(1).click();
+	await expect(text(page)).toContainText('Každý zlomek se skládá');
+	await name.click();
+	await page.keyboard.type('Před');
+	release();
+	// Nothing on this card shows it: the picture is in the course once the draft has it.
+	await page.waitForFunction(() =>
+		Object.values(localStorage).some(
+			(draft) => draft.includes('![](') && draft.includes('/images/file/')
+		)
+	);
+	await page.keyboard.type(' a po');
+	await expect(name).toHaveValue('Před a po');
+	await page.keyboard.press('Control+z');
+	await expect(name).toHaveValue('Před');
+});
+
+test('duplicating the open card from its menu keeps the keyboard in the list', async ({ page }) => {
+	await cards(page).nth(0).click();
+	await page.getByRole('button', { name: 'Další akce s kartou' }).click();
+	await page.getByRole('menuitem', { name: /^Duplikovat/ }).click();
+	await expect(cards(page)).toHaveCount(6);
+	await expect(page.locator('.tree-card.selected')).toBeFocused();
+});

@@ -442,7 +442,14 @@
 			<Settings size={16}></Settings>
 		</Button>
 		<Menu label="Další akce s kartou" icon={Ellipsis} placement="bottom-end">
-			<MenuItem icon={Copy} onclick={() => actions.duplicate(block.block_id, lessonId)}>
+			<MenuItem
+				icon={Copy}
+				onclick={() => {
+					actions.duplicate(block.block_id, lessonId);
+					// The copy has fields of its own; the ⋯ that had the focus went with this card's.
+					void focusSelectedCard();
+				}}
+			>
 				Duplikovat kartu
 			</MenuItem>
 			{#if fillState === 'partial'}

@@ -66,6 +66,10 @@
 	let baseline = '';
 	let lastEmitted: string | undefined;
 	let editing = false;
+	/** The store's session this field opened; it can be closed from elsewhere (`EditRun`). */
+	let session: object | undefined;
+	/** The text the teacher is in; when a blur comes from another card opening, `ref` is its. */
+	let entered: Ref | undefined;
 	let element = $state<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
 	// A multiline field grows with its wrapped text, from three rows up to fourteen.
@@ -122,10 +126,12 @@
 	});
 
 	function begin() {
-		if (disabled || editing) return;
+		if (disabled || (editing && session !== undefined && session === store.session)) return;
+		entered = ref;
 		baseline = value ?? '';
 		editing = true;
 		store.beginEdit();
+		session = store.session;
 	}
 
 	function input(event: Event) {
@@ -143,7 +149,8 @@
 		if (lastEmitted === undefined) draft = '';
 		baseline = draft;
 		// Leaving a field is what lets its "not filled in yet" show as a problem.
-		if (ref) store.touchField(ref);
+		const left = entered ?? ref;
+		if (left) store.touchField(left);
 		onblur?.();
 	}
 

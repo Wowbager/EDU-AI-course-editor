@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseCourse } from '../document';
 import type { CourseV2 } from '../schema';
+import { INLINE, SNIFFED } from '../markdown/doc';
 import { buildIndex, isGoToKeyword } from '../index-doc';
 import {
 	appendPicture,
@@ -1407,7 +1408,7 @@ describe('appendPicture', () => {
 		const doc = base();
 		const [first, second] = doc.blocks;
 		const ref = { blockId: first.block_id, stepId: first.steps[0].id, field: 'content' };
-		const result = appendPicture(doc, ref, '/images/file/a.png', false);
+		const result = appendPicture(doc, ref, '/images/file/a.png', SNIFFED);
 		expect(result.doc.blocks[0].steps[0].content).toBe(
 			`${first.steps[0].content!.trimEnd()}\n\n![](/images/file/a.png)`
 		);
@@ -1429,13 +1430,13 @@ describe('appendPicture', () => {
 			doc,
 			{ ...at, optionId: option.id, field: 'text' },
 			'a.png',
-			true
+			INLINE
 		).doc;
 		const solution = appendPicture(
 			setField(doc, { ...at, field: 'question.solution' }, undefined).doc,
 			{ ...at, field: 'question.solution' },
 			'a.png',
-			false
+			SNIFFED
 		).doc;
 		const question = (d: CourseV2) =>
 			d.blocks.find((b) => b.block_id === block.block_id)!.steps.find((s) => s.id === step.id)!
@@ -1444,10 +1445,18 @@ describe('appendPicture', () => {
 		expect(question(solution).solution).toBe('![](a.png)');
 	});
 
+	it('keeps a plain text reading as it did, though the picture makes it Markdown', () => {
+		const doc = base();
+		const ref = { blockId: doc.blocks[0].block_id, stepId: doc.blocks[0].steps[0].id };
+		doc.blocks[0].steps[0].content = 'Spočítej 2*3*4';
+		const result = appendPicture(doc, { ...ref, field: 'content' }, 'a.png', SNIFFED).doc;
+		expect(result.blocks[0].steps[0].content).toBe('Spočítej 2\\*3\\*4\n\n![](a.png)');
+	});
+
 	it('changes nothing when the step is gone', () => {
 		const doc = base();
 		const ref = { blockId: doc.blocks[0].block_id, stepId: 'nope', field: 'content' };
-		expect(appendPicture(doc, ref, 'a.png', false).doc).toBe(doc);
+		expect(appendPicture(doc, ref, 'a.png', SNIFFED).doc).toBe(doc);
 	});
 });
 
