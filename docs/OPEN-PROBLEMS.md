@@ -370,7 +370,7 @@ that closed it is named, and the reasoning is in that round's section of
 `docs/DECISIONS.md`.
 
 ### 61. Ctrl+Z after deleting a picture from the gallery restored links to a file that was gone
-Fixed (Round 44): the file stays for 30 days, and for as long as a saved version shows it.
+Fixed (Round 44): „Vrátit“ puts the picture back in the gallery too, and the file stays meanwhile.
 
 ### 33. Labels the editor uses in two senses
 Fixed (Round 24): „karta“ everywhere a teacher reads, „Vrátit“ for undo and „Zpět“ only for going back, „Opakování“ for the practice flag.

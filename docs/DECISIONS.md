@@ -3388,10 +3388,10 @@ The owner left the decisions that do not shape what a teacher sees to best pract
 - **A course whose edits could not be saved is not left** (`DraftSession.leave`): opening
   another, a new one or a file stops, and the draft banner says why. Rejected: a confirm
   that offers to lose the work.
-- **A deleted picture's file stays 30 days** (`TRASH_DAYS`), and as long as a saved version
-  shows it, so Zpět and the teacher's other courses keep it. Until then its address still
-  works for whoever has it. Rejected: looking for its uses in every course, since drafts
-  live in browsers the server cannot see.
+- **„Vrátit“ brings a deleted picture back**, to the course and the gallery. Its file stays 30
+  days for the teacher's other courses (`TRASH_DAYS`), and as long as a saved version shows
+  it. Until then its address still works for whoever has it. Rejected: looking for its uses
+  in every course, since drafts live in browsers the server cannot see.
 - **„Zastavit“ holds**: a new batch does not start the cards the teacher stopped; „Dopsat
   zbytek“ does.
 - **An empty skill vector is no vector** in validation, as in the app. The file keeps its `[]`.
