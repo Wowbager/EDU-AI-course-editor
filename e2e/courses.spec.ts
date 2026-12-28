@@ -240,3 +240,28 @@ test('a file for a course that cannot be opened does not land in the open one', 
 	await row(page, /Otevřený/).click();
 	await expect(name(page)).toHaveValue('Otevřený');
 });
+
+test('a draft that cannot be read is backed up before the saved version opens instead', async ({
+	page
+}) => {
+	await importFixture(page);
+	await expect(name(page)).toHaveValue('Zlomky pro 5. třídu');
+	await expect(saved(page)).toBeVisible();
+	await switcher(page).click();
+	await box(page).getByRole('button', { name: 'Nový kurz', exact: true }).click();
+	await expect(name(page)).toHaveValue('Nový kurz');
+	const id = (JSON.parse(fixture.toString()) as { course_id: string }).course_id;
+	const key = `${DRAFT_PREFIX}${id}`;
+	await page.evaluate((k) => localStorage.setItem(k, '{broken'), key);
+	await switcher(page).click();
+	await row(page, /Zlomky pro 5/).click();
+	await expect(name(page)).toHaveValue('Zlomky pro 5. třídu');
+	const backups = await page.evaluate(
+		(k) =>
+			Object.keys(localStorage)
+				.filter((x) => x.startsWith(`${k}:backup:`))
+				.map((x) => localStorage.getItem(x)),
+		key
+	);
+	expect(backups).toEqual(['{broken']);
+});

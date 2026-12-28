@@ -87,8 +87,6 @@ export class DraftSession {
 			if (key === DRAFT_KEY) this.#migrateLegacy(draft);
 			return true;
 		} catch {
-			// What could not be read says nothing about the course now on screen.
-			this.#knownPayload = null;
 			this.status = 'blocked';
 			this.#reason = this.message =
 				'Uložený koncept nelze načíst nebo úložiště není dostupné. Původní data nebyla přepsána.';
@@ -157,6 +155,8 @@ export class DraftSession {
 	#payloadOfStored(text: string | null): string | null {
 		if (text === null) return null;
 		try {
+			// One that cannot be opened is nothing to compare the open course with.
+			readDraft(text);
 			const draft = JSON.parse(text) as Draft;
 			return this.#payload(
 				draft.doc,

@@ -66,7 +66,8 @@
 	import { cardsCount, counted } from '$lib/domain/plural';
 
 	const store = new DocStore();
-	store.onundo = () => void restoreShown(store.source);
+	const restorePictures = () => void restoreShown(store.source);
+	store.onstep = restorePictures;
 	setStore(store);
 	setStepView(new StepView());
 	/**
@@ -687,7 +688,7 @@
 		(target.isContentEditable || target.closest('input, textarea, select') !== null);
 </script>
 
-<svelte:window {onkeydown} {oncopy} onpastecapture={onpaste} />
+<svelte:window {onkeydown} {oncopy} onpastecapture={onpaste} ononline={restorePictures} />
 
 <div class="shell">
 	<Topbar

@@ -263,7 +263,7 @@ export class ImageFiles {
 		return this.#serial(owner, async () => {
 			const index = await readIndex(ownerDir);
 			const found = index.trash?.find((entry) => entry.id === id);
-			if (found === undefined) return false;
+			if (found?.url === undefined) return false;
 			const { deletedAt: _, ...meta } = found;
 			await atomicWriteJson(join(ownerDir, 'index.json'), {
 				items: [meta, ...index.items],

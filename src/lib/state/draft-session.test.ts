@@ -214,6 +214,18 @@ describe('the draft of the open course', () => {
 		expect(session.leave()).toBe(true);
 	});
 
+	it('nor one opened from a saved version while storage is full', () => {
+		const { storage, store, session } = setup();
+		storage.setItem(draftKeyFor('KURZ_A'), JSON.stringify({ format: 99, doc: {} }));
+		storage.limit = 0;
+		store.load(emptyCourse('KURZ_A', 'A'));
+		store.dirty = false;
+		session.use('KURZ_A');
+		session.replace();
+		expect(session.status).toBe('blocked');
+		expect(session.leave()).toBe(true);
+	});
+
 	it('a course opened from its durable copy can be left untouched though storage is full', () => {
 		const { storage, store, session } = setup();
 		storage.limit = 80;

@@ -11,7 +11,7 @@ export function pictureDeleted(id: string) {
 	deleted.add(id);
 }
 
-/** Called after an undo with the course as it is now. */
+/** Called after an undo or redo, and when the connection is back, with the course as it is now. */
 export async function restoreShown(course: unknown): Promise<void> {
 	if (deleted.size === 0) return;
 	const text = JSON.stringify(course);
@@ -20,7 +20,7 @@ export async function restoreShown(course: unknown): Promise<void> {
 			.filter((id) => text.includes(id) || text.includes(encodeURIComponent(id)))
 			.map(async (id) => {
 				deleted.delete(id);
-				// Failed (offline, say): the next undo asks again.
+				// Failed (offline, say): the next call asks again.
 				await restoreImage(id).catch(() => deleted.add(id));
 			})
 	);
