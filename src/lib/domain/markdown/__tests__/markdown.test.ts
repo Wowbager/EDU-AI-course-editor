@@ -11,6 +11,7 @@ import {
 	looksLikeMarkdown,
 	parseMarkdown,
 	serializeMarkdown,
+	toOneLine,
 	plainLineStarts,
 	type DocNode,
 	type Mark
@@ -276,6 +277,60 @@ describe('writing Markdown the app shows the same way', () => {
 		expect(
 			serializeMarkdown(doc([paragraph(), paragraph([text('*a*')]), paragraph()]), SNIFFED)
 		).toBe('\\*a\\*');
+	});
+});
+
+describe('on one line', () => {
+	it('code of several lines joins with spaces', () => {
+		const code = parse('```\na\nb\n```', ALWAYS_MARKDOWN);
+		expect(toOneLine(code)).toEqual(p(text('a b')));
+	});
+});
+
+describe('a table cell', () => {
+	const cellOf = (...content: DocNode[]): DocNode =>
+		doc([
+			{
+				type: 'table',
+				content: [
+					{
+						type: 'tableRow',
+						content: [
+							{ type: 'tableHeader', content },
+							{ type: 'tableHeader', content: [paragraph([text('b')])] }
+						]
+					}
+				]
+			}
+		]);
+	const formula = (latex: string): DocNode => ({ type: 'math', attrs: { latex, display: false } });
+	const written = (...content: DocNode[]) =>
+		serializeMarkdown(cellOf(...content), ALWAYS_MARKDOWN).split('\n')[0];
+
+	it('keeps a formula with a bar whole, where the bar used to cut the row', () => {
+		expect(written(paragraph([formula('|x|')]))).toBe('| $\\|x\\|$ | b |');
+		expect(parse('| $\\|x\\|$ | b |\n| --- | --- |', ALWAYS_MARKDOWN)).toEqual(
+			cellOf(paragraph([formula('|x|')]))
+		);
+	});
+
+	it("writes LaTeX's double bar by its name, which a row can hold", () => {
+		expect(written(paragraph([formula('\\|x\\| = \\|a')]))).toBe(
+			'| $\\Vert x\\Vert = \\Vert a$ | b |'
+		);
+		// A row break before a bar is not a double bar.
+		expect(written(paragraph([formula('a\\\\|b')]))).toBe('| $a\\\\\\|b$ | b |');
+		// Outside a table it stays as typed.
+		expect(serializeMarkdown(p(formula('\\|x\\|')), ALWAYS_MARKDOWN)).toBe('$\\|x\\|$');
+	});
+
+	it('keeps the words of a list or of two paragraphs, with no bullets left in', () => {
+		const item = (value: string): DocNode => ({
+			type: 'listItem',
+			content: [paragraph([text(value)])]
+		});
+		expect(written({ type: 'bulletList', content: [item('x'), item('y')] })).toBe('| x y | b |');
+		expect(written(paragraph([text('x')]), paragraph([text('y')]))).toBe('| x y | b |');
 	});
 });
 

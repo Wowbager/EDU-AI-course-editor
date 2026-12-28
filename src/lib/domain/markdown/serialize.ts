@@ -15,12 +15,14 @@
 import { escapePlainLines, looksLikeHtml, looksLikeMarkdown } from './app-dialect';
 import {
 	ALWAYS_MARKDOWN,
+	doc,
 	hardBreak,
 	paragraph,
 	pushInline,
 	sameDoc,
 	sameMark,
 	sameMarks,
+	toOneLine,
 	type DocNode,
 	type Mark,
 	type MarkdownDialect
@@ -193,18 +195,43 @@ function listItem(item: DocNode, marker: string, ctx: Context): string {
 }
 
 function table(rows: DocNode[]): string {
-	const cells = rows.map((row) =>
-		(row.content ?? []).map((cell) =>
-			blocks(cell.content ?? [], { table: true })
-				.replace(/\n+/g, ' ')
-				.trim()
-		)
-	);
+	const cells = rows.map((row) => (row.content ?? []).map((cell) => cellText(cell.content ?? [])));
 	const width = Math.max(1, ...cells.map((row) => row.length));
 	const line = (row: string[]) =>
 		'| ' + Array.from({ length: width }, (_, i) => row[i] ?? '').join(' | ') + ' |';
 	const [header = [], ...body] = cells;
 	return [line(header), line(Array(width).fill('---')), ...body.map(line)].join('\n');
+}
+
+/** A cell is one line of inline text: whatever else it was given keeps its words and formulas. */
+function cellText(content: DocNode[]): string {
+	const line =
+		content.length === 1 && content[0].type === 'paragraph'
+			? content
+			: toOneLine(doc(content)).content!;
+	return escapePipes(blocks(line, { table: true }).replace(/\n+/g, ' ').trim());
+}
+
+/**
+ * A row is cut at every `|` before anything inside a cell is read, in a formula, code or
+ * an address too, and the `\|` that stops the cut is then read as a bare `|` (GFM, and the
+ * app's `table_syntax.dart`). Backslashes pair up from the left, so a `|` after an even
+ * number of them still cuts.
+ */
+function escapePipes(markdown: string): string {
+	return markdown.replace(/(\\*)\|/g, (whole, slashes: string) =>
+		slashes.length % 2 === 0 ? `${slashes}\\|` : whole
+	);
+}
+
+/**
+ * LaTeX's own `\|`, the double bar of a norm, cannot be written in a table row: it would
+ * be read as a single bar. `\Vert` is the same sign by name.
+ */
+function namedDoubleBars(latex: string): string {
+	return latex.replace(/\\([^])([a-zA-Z])?/g, (whole, sign: string, letter = '') =>
+		sign === '|' ? `\\Vert${letter && ' ' + letter}` : whole
+	);
 }
 
 // ─── Inline ──────────────────────────────────────────────────────────────────
@@ -334,13 +361,14 @@ function write(pieces: DocNode[], ctx: Context, nested: boolean): string {
 				if (code) {
 					out += codeSpan(value);
 				} else {
-					out += escapeText(value, atLineStart, ctx);
+					out += escapeText(value, atLineStart);
 				}
 				atLineStart = false;
 				break;
 			}
 			case 'math': {
-				const latex = String(node.attrs?.latex ?? '').replace(/\$/g, '');
+				const source = String(node.attrs?.latex ?? '').replace(/\$/g, '');
+				const latex = ctx.table ? namedDoubleBars(source) : source;
 				transition(node.marks ?? [], at);
 				out += node.attrs?.display ? `$$${latex}$$` : `$${latex.replace(/\n/g, ' ')}$`;
 				atLineStart = false;
@@ -358,7 +386,7 @@ function write(pieces: DocNode[], ctx: Context, nested: boolean): string {
 				break;
 			}
 			default:
-				if (node.text) out += escapeText(node.text, atLineStart, ctx);
+				if (node.text) out += escapeText(node.text, atLineStart);
 		}
 	}
 	close(0);
@@ -442,7 +470,7 @@ function title(node: { attrs?: Record<string, unknown> }): string {
 const WORD = /[\p{L}\p{N}]/u;
 
 /** Escape what Markdown would read as syntax, and nothing else. */
-export function escapeText(value: string, atLineStart: boolean, ctx: Context): string {
+export function escapeText(value: string, atLineStart: boolean): string {
 	let out = '';
 	for (let i = 0; i < value.length; i++) {
 		const c = value[i];
@@ -476,9 +504,6 @@ export function escapeText(value: string, atLineStart: boolean, ctx: Context): s
 				break;
 			case '&':
 				out += /^&(#\d+|#x[\da-f]+|[a-z][a-z\d]*);/i.test(value.slice(i)) ? '\\&' : c;
-				break;
-			case '|':
-				out += ctx.table ? '\\|' : c;
 				break;
 			default:
 				out += c;
