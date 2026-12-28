@@ -95,10 +95,9 @@ export function mountMarkdownEditor(node: HTMLElement, options: MarkdownEditorOp
 		}),
 		EditorView.updateListener.of((update) => {
 			if (!update.docChanged || pushing) return;
-			if (!editing) {
-				editing = true;
-				current.onbeginedit?.();
-			}
+			editing = true;
+			// Every time, as in `rich/editor.ts`: the store may have closed the run meanwhile.
+			current.onbeginedit?.();
 			current.onchange(update.state.doc.toString());
 		}),
 		EditorView.domEventHandlers({
