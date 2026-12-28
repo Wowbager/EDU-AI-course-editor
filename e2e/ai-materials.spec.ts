@@ -28,6 +28,22 @@ test.beforeEach(async ({ page }) => {
 	await aiTab(page).click();
 });
 
+test('before anything is sent, one line says the AI is a service outside the editor', async ({
+	page
+}) => {
+	const line = panel(page).getByText('Zadání i podklady zpracuje AI služba mimo editor.');
+	await expect(line).toBeVisible();
+	const advice = panel(page).getByText('Nepřikládej nic se jmény');
+	await expect(advice).toHaveCount(0);
+	await panel(page).getByRole('button', { name: 'Podrobnosti' }).click();
+	await expect(advice).toBeVisible();
+
+	await box(page).fill('Zlomky');
+	await box(page).press('Enter');
+	await expect(create(page)).toBeVisible();
+	await expect(line).toHaveCount(0);
+});
+
 test('a file is attached with the paperclip, shown as a chip while it is read, and kept', async ({
 	page
 }) => {

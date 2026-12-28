@@ -235,6 +235,8 @@
 		armed = false;
 		aiPanel.discard();
 	}
+	/** What „Podrobnosti“ under the box unfolds. */
+	let details = $state(false);
 	const stateLabel = {
 		waiting: 'Čeká na řadu',
 		writing: 'Píšu…',
@@ -533,6 +535,24 @@
 				<ArrowUp size={16} aria-hidden="true" />
 			</button>
 		</form>
+		<!-- Before the first proposal, so it is read before anything is sent. -->
+		{#if ai.available && draft === null && !showRows && !aiPanel.asking}
+			<p class="sent">
+				Zadání i podklady zpracuje AI služba mimo editor.
+				<button
+					type="button"
+					class="text-button"
+					aria-expanded={details}
+					onclick={() => (details = !details)}>{details ? 'Méně' : 'Podrobnosti'}</button
+				>
+			</p>
+			{#if details}
+				<p class="sent">
+					Dostane, co napíšeš, text a obrázky z podkladů a obsah kurzu, na kterém pracuješ.
+					Nepřikládej nic se jmény, známkami nebo jinými údaji žáků.
+				</p>
+			{/if}
+		{/if}
 	</div>
 </section>
 
@@ -796,6 +816,19 @@
 
 	.foot .quiet {
 		padding: 0;
+	}
+
+	.sent {
+		margin: 0;
+		color: var(--e-text-faint);
+		font: var(--type-caption);
+	}
+
+	.sent .text-button {
+		padding: 0;
+		font: inherit;
+		text-decoration: underline dotted;
+		text-underline-offset: 3px;
 	}
 
 	.box {
