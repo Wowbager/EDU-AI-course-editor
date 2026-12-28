@@ -443,6 +443,8 @@ test('a question inside a Výklad card has "Kam dál" in Pokročilý only', asyn
 		.getByRole('button', { name: 'Ukončit kartu' })
 		.click();
 	await expect(target).toContainText('Ukončit kartu');
+	// The app draws a step a Výklad skipped, so the notice does not say it is not seen.
+	await expect(page.locator('.cut-off')).toContainText('žák ho přeskočí');
 });
 
 /** The "Kam dál" box of the first answer whose line is open. */
