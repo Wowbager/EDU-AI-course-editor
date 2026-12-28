@@ -29,7 +29,7 @@
 	 * and opens the dialog on the first section that mode adds. Absent in Pokročilý.
 	 */
 	import type { Snippet } from 'svelte';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { Search } from '@lucide/svelte';
 	import SettingsSection from './SettingsSection.svelte';
 	import {
@@ -65,6 +65,15 @@
 	function switchTo(mode: HigherMatch['mode'], section: string) {
 		store.mode = mode;
 		search.show(section);
+	}
+
+	// Učitel: the search is closed until asked for.
+	let searchOpen = $state(false);
+	let searchInput = $state<HTMLInputElement | null>(null);
+	async function openSearch() {
+		searchOpen = true;
+		await tick();
+		searchInput?.focus();
 	}
 
 	const uid = $props.id();
@@ -123,13 +132,24 @@
 </script>
 
 {#snippet searchField()}
-	<label class="search">
+	<!-- A press on the icon or the edge keeps the cursor in the field, so it does not fold. -->
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<label
+		class="search"
+		onmousedown={(e) => {
+			if (e.target !== searchInput) e.preventDefault();
+		}}
+	>
 		<Search size={14} aria-hidden="true"></Search>
 		<input
 			type="search"
 			placeholder="Hledat nastavení"
 			aria-label="Hledat nastavení"
 			bind:value={search.query}
+			bind:this={searchInput}
+			onblur={() => {
+				if (!search.active) searchOpen = false;
+			}}
 		/>
 	</label>
 {/snippet}
@@ -163,7 +183,14 @@
 
 {#if !list}
 	<div class="top">
-		{@render searchField()}
+		{#if searchOpen || search.active}
+			{@render searchField()}
+		{:else}
+			<button type="button" class="find" onclick={openSearch}>
+				<Search size={13} aria-hidden="true"></Search>
+				Hledat nastavení
+			</button>
+		{/if}
 	</div>
 	{@render higherResults()}
 	{#if search.active && search.result.sections.size === 0 && search.higher.length === 0}
@@ -361,12 +388,10 @@
 	/* Učitel: one faint word until it is wanted. */
 	.top {
 		display: flex;
+		align-items: center;
 		justify-content: flex-end;
-		margin-bottom: 4px;
-	}
-
-	/* An open field is a row of its own, not pressed against the first field. */
-	.top:has(.search) {
+		/* The height of the open field, so nothing under it moves as it opens and folds. */
+		min-height: 32px;
 		margin-bottom: 12px;
 	}
 
@@ -374,6 +399,24 @@
 		flex: 1;
 	}
 
+	.find {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 2px 4px;
+		border: 0;
+		border-radius: var(--radius-xs);
+		background: none;
+		color: var(--e-text-faint);
+		font: var(--type-meta);
+		cursor: pointer;
+	}
+
+	.find:hover {
+		color: var(--e-text);
+	}
+
+	.find:focus-visible,
 	.switch:focus-visible {
 		outline: 2px solid var(--e-focus-ring);
 		outline-offset: 1px;

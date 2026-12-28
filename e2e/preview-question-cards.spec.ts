@@ -93,4 +93,54 @@ test.describe('a card with two questions in the preview', () => {
 		await expect(page.locator('main .step.targeted')).toHaveCount(1);
 		await expect(page.locator('main .step').nth(3)).toHaveClass(/targeted/);
 	});
+
+	test('Vyzkoušet follows „Kam dál“ of a question inside a Výklad card', async ({ page }) => {
+		const text = (id: string) => ({ id, type: 'text', content: `Text ${id}` });
+		const course = {
+			export_type: 'course_v2',
+			course_id: 'VYKLAD',
+			name: 'Výklad',
+			lessons: [{ lesson_id: 'L1', name: 'Lekce', blocks: [{ block_id: 'V1', order: 1 }] }],
+			blocks: [
+				{
+					block_id: 'V1',
+					type: 'display',
+					steps: [
+						{
+							id: 's1',
+							type: 'question',
+							question: {
+								type: 'multiple_choice',
+								text: 'Kudy dál?',
+								options: [
+									{ id: 'a', text: 'Rovnou', is_correct: true, go_to: 's3' },
+									{ id: 'b', text: 'Oklikou', is_correct: false }
+								]
+							}
+						},
+						text('s2'),
+						text('s3')
+					]
+				}
+			]
+		};
+		await page.setInputFiles('input[type=file]', {
+			name: 'vyklad.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(JSON.stringify(course))
+		});
+		await page.locator('.tree-card').first().click();
+		await waitForPlayer(page, { view: 'expanded', blockIds: ['V1'] });
+		const mark = log.mark();
+		await page.getByRole('radio', { name: 'Vyzkoušet' }).click();
+		await waitForPlayer(page, { view: 'play', blockId: 'V1', stepId: 's1' });
+		await press(page, button(page, 'Rovnou'));
+		await press(page, button(page, 'Zkontrolovat'));
+		for (let i = 0; i < 5 && (await inspect(page)).stepId === 's1'; i++) {
+			const next = button(page, 'Další').or(button(page, 'Pokračovat'));
+			if ((await next.count()) > 0) await press(page, next.first());
+		}
+		await waitForPlayer(page, { blockId: 'V1', stepId: 's3' });
+		expect(log.up('stepChanged', mark).map((m) => m.stepId)).not.toContain('s2');
+	});
 });

@@ -2515,10 +2515,8 @@ whose tests had not followed.
   by dragging it in the list, or from the keyboard with the list's own keyboard drag
   (Space, an arrow, Space), which `crud-column.spec.ts` now tests. `moveLesson` stays in
   the domain with its tests.
-- **The settings search is open in Učitel too.** `d9d215e` replaced the one faint word
-  that opened the field (Round 13, "Search in every mode") with the field itself. That
-  reverses a recorded decision without saying so; the tests follow the code, and whether
-  it stays is the owner's call.
+- **The settings search in Učitel is one faint word again** (Round 13, "Search in every
+  mode"). `d9d215e` had put the open field there; the owner chose the word (2026-12-28).
 - **An answer row has five columns** when its answers can be reordered: the drag handle
   is the first (Round 17). `feedback-layout.spec.ts` counted four.
 
@@ -2726,9 +2724,15 @@ instead of clearing it, as every other number field did. `b85b960` was built on 
 stale sniffer; its triggers follow the port. Leftovers not reproduced: #58–#60.
 
 **Proposed, not built.** `subtitle` and `badge` course fields (read by the app, absent
-here); branching on Výklad cards (the app honours `go_to` there); a script that lists
-the keys the app parses at `PLAYER_REF`, so `unread` flags are checked against the app
-rather than against hand-kept spec markers.
+here); a script that lists the keys the app parses at `PLAYER_REF`, so `unread` flags are
+checked against the app rather than against hand-kept spec markers.
+
+**Decided by the owner, 2026-12-28.**
+- **Branching on Výklad cards is Pokročilý only**, so a teacher's explanation card stays
+  simple. A lower mode does not show a jump set there either. Rejected: the picker in every
+  mode, as on Otázka.
+- **The AI panel tells where the text goes**: one line under the box while the panel is
+  empty, details unfolding in place. Rejected: a dialog to confirm.
 
 ## Round 24 — the owner's answers to the open list
 

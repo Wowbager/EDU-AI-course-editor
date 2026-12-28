@@ -21,7 +21,7 @@ import {
 	togetherChoice,
 	toView
 } from '../groups';
-import { buildIndex } from '../index-doc';
+import { buildIndex, reachableSteps } from '../index-doc';
 import { validate } from '../validate';
 import type { BlockStep, BlockV2, CourseV2 } from '../schema';
 
@@ -222,6 +222,36 @@ describe('where a card breaks into blocks', () => {
 		expect(toView(after).blocks[0].steps[0].question!.options![0].go_to).toBe('q2');
 		expect(after.blocks[2].type).toBe('question');
 		expect(after.blocks[1].type).toBe('display');
+	});
+});
+
+describe('a Výklad card whose answers branch, as in the app', () => {
+	const card = (steps: BlockStep[]): BlockV2 => ({ block_id: 'B1', type: 'display', steps });
+
+	it('skips the step no answer leads to', () => {
+		const steps = [text('a'), question('q', ['d', 'END']), text('c'), text('d')];
+		expect([...reachableSteps(card(steps))]).toEqual(['a', 'q', 'd']);
+	});
+
+	it('says a step no answer leads to is skipped, not unseen: the app draws it', () => {
+		const doc = course([card([question('q', ['d', 'END']), text('c'), text('d')])]);
+		const found = validate(doc).warnings.filter((w) => w.code === 'W_UNREACHABLE_STEP');
+		expect(found.map((w) => w.ref.stepId)).toEqual(['c']);
+		expect(found[0].message).toContain('Žák jej vždy přeskočí.');
+	});
+
+	it('split in two, its jump still lands on the step it names', () => {
+		const doc = course([
+			card([question('q1', ['t2', undefined]), text('t1'), text('t2'), question('q2')])
+		]);
+		const after = edit(doc, (v) => ({ ...v, blocks: v.blocks.map((b) => ({ ...b })) }));
+		const target = after.blocks[0].steps[0].question!.options![0].go_to;
+		expect(stepIds(after.blocks.find((b) => b.block_id === target)!)[0]).toBe('t2');
+	});
+
+	it('is kept whole on import when it jumps between its own steps', () => {
+		const doc = course([card([question('q1', ['q2', undefined]), text('t'), question('q2')])]);
+		expect(splitQuestionCards(doc)).toMatchObject({ split: [], keptTogether: ['B1'] });
 	});
 });
 

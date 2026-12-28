@@ -234,7 +234,8 @@ the server.
 
 The text of the course (the dossier of the card being written) and the course's audience
 are sent to the provider. With OpenRouter the request asks for hosts that do not keep or train on
-it (`data_collection: deny`).
+it (`data_collection: deny`). The empty AI panel tells the teacher that an AI service
+outside the editor reads it, without naming the service or its terms.
 
 ### Version history
 
