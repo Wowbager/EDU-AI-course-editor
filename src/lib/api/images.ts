@@ -41,7 +41,10 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
 	if (!key) throw new ImageRequestError('failed');
 	let response: Response;
 	try {
-		response = await fetch(path, { ...init, headers: { 'x-editor-workspace': key } });
+		response = await fetch(path, {
+			...init,
+			headers: { ...init.headers, 'x-editor-workspace': key }
+		});
 	} catch (e) {
 		// A cancelled upload is the caller's own doing; it tells by the signal.
 		if (e instanceof DOMException && e.name === 'AbortError') throw e;
@@ -84,7 +87,12 @@ export async function listImages(): Promise<ImageGallery> {
 }
 
 export async function deleteImage(id: string): Promise<void> {
-	await call(`/images/gallery/${encodeURIComponent(id)}`, { method: 'DELETE' });
+	// A type though there is no body: SvelteKit refuses a request without one unless it can
+	// tell it is on the page's own origin, which behind a proxy without https it cannot.
+	await call(`/images/gallery/${encodeURIComponent(id)}`, {
+		method: 'DELETE',
+		headers: { 'content-type': 'application/json' }
+	});
 }
 
 const FAILED = {

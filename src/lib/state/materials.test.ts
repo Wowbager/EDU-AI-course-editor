@@ -79,7 +79,11 @@ describe('the course’s materials in the browser', () => {
 		server([photos]);
 		await materials.load('kurz');
 		await materials.remove('kurz', 'cccccccc00000000', (id) => id === used);
-		const deleted = calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => url);
+		const deletes = calls.filter(([, init]) => init?.method === 'DELETE');
+		// Without a type SvelteKit takes the request for a foreign form's and may refuse it.
+		for (const [, init] of deletes)
+			expect(new Headers(init!.headers).get('content-type')).toBe('application/json');
+		const deleted = deletes.map(([url]) => url);
 		expect(deleted).toEqual([
 			'/materials/kurz/cccccccc00000000',
 			`/images/gallery/${unused}?unless=saved`

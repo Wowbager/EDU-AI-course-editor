@@ -166,7 +166,9 @@ class Materials {
 		hash: string,
 		inUse: (pictureId: string) => boolean = () => true
 	): Promise<void> {
-		const headers = this.#headers();
+		const owner = this.#headers();
+		// A type though there is no body: see `deleteImage` (`api/images.ts`).
+		const headers = owner && { ...owner, 'content-type': 'application/json' };
 		const index = this.files.findIndex((f) => f.hash === hash);
 		const removed = this.files[index];
 		this.files = this.files.filter((f) => f.hash !== hash);
