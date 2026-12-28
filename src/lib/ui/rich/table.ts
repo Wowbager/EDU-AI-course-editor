@@ -164,7 +164,8 @@ function dragged(state: EditorState): DecorationSet | null {
 	const carried = lineDrag.getState(state);
 	if (!carried?.drag.moved) return null;
 	const { pos, axis, drag } = carried;
-	const table = state.doc.nodeAt(pos)!;
+	const table = state.doc.nodeAt(pos);
+	if (table?.type.spec.tableRole !== 'table') return null;
 	const { map, width } = TableMap.get(table);
 	return DecorationSet.create(
 		state.doc,
@@ -179,6 +180,9 @@ function dragged(state: EditorState): DecorationSet | null {
 	);
 }
 
+/** What Tiptap's horizontal rule is typed with. */
+const LINE_ACROSS = /^(---|—-|___\s|\*\*\*\s)$/;
+
 const TableRules = Extension.create({
 	name: 'tableRules',
 	// Before the paragraph's own Enter and the line break's Shift+Enter.
@@ -191,6 +195,21 @@ const TableRules = Extension.create({
 
 	addProseMirrorPlugins() {
 		return [
+			new Plugin({
+				props: {
+					// A dash for "nothing" is what a teacher writes in a cell. Elsewhere `---` draws
+					// a line across the text; here that would cut the table in two, so it goes in as
+					// typed, before the rule for it is asked.
+					handleTextInput(view, from, to, typed) {
+						if (!isInTable(view.state)) return false;
+						const $from = view.state.doc.resolve(from);
+						const line = $from.parent.textBetween(0, $from.parentOffset, null, '\ufffc') + typed;
+						if (!LINE_ACROSS.test(line)) return false;
+						view.dispatch(view.state.tr.insertText(typed, from, to).scrollIntoView());
+						return true;
+					}
+				}
+			}),
 			new Plugin({
 				appendTransaction: (transactions, _, state) =>
 					transactions.some((tr) => tr.docChanged) ? shapeTables(state) : null
@@ -219,11 +238,20 @@ export const tableExtensions = [
 ];
 
 /**
+ * Whether cells were copied. They come as a table or as rows; loose cells are paragraphs
+ * that ProseMirror wrapped, each in a cell of its own, to fit where they land.
+ */
+function holdsCells(slice: Slice): boolean {
+	const role = slice.content.firstChild?.type.spec.tableRole;
+	return role !== 'cell' && role !== 'header_cell' && pastedCells(slice) !== null;
+}
+
+/**
  * A paste into a cell. Copied cells go in as cells; anything else as one line (`line`),
  * or its second paragraph would break the table in two.
  */
 export function pasteIntoCell(view: EditorView, slice: Slice, line: () => Slice): boolean {
-	if (!isInTable(view.state) || slice.size === 0 || pastedCells(slice)) return false;
+	if (!isInTable(view.state) || slice.size === 0 || holdsCells(slice)) return false;
 	const flat = line();
 	if (!pasteCells(view, new ClipboardEvent('paste'), flat))
 		view.dispatch(
@@ -233,5 +261,29 @@ export function pasteIntoCell(view: EditorView, slice: Slice, line: () => Slice)
 				.setMeta('paste', true)
 				.setMeta('uiEvent', 'paste')
 		);
+	return true;
+}
+
+/** The same for a drop: `pos` is where it lands, `moved` that it leaves its old place. */
+export function dropIntoCell(
+	view: EditorView,
+	slice: Slice,
+	pos: number,
+	moved: boolean,
+	line: () => Slice
+): boolean {
+	const $pos = view.state.doc.resolve(pos);
+	let inCell = false;
+	for (let depth = $pos.depth; depth > 0; depth--)
+		inCell ||= /cell/.test($pos.node(depth).type.spec.tableRole ?? '');
+	// A single formula or picture is already one line.
+	if (!inCell || slice.size === 0 || slice.content.firstChild?.isInline || holdsCells(slice))
+		return false;
+	const tr = view.state.tr;
+	if (moved) tr.deleteSelection();
+	const at = tr.mapping.map(pos);
+	tr.replace(at, at, line());
+	view.focus();
+	view.dispatch(tr.setMeta('uiEvent', 'drop'));
 	return true;
 }

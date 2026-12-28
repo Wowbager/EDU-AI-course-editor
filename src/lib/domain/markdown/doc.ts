@@ -69,7 +69,12 @@ export function toOneLine(root: DocNode): DocNode {
 			}
 			pushInline(
 				inline,
-				node.type === 'math' ? { ...node, attrs: { ...node.attrs, display: false } } : node
+				node.type === 'math'
+					? { ...node, attrs: { ...node.attrs, display: false } }
+					: // Code keeps its line breaks inside one text.
+						node.type === 'text'
+						? { ...node, text: node.text?.replace(/\n/g, ' ') }
+						: node
 			);
 		} else if (node.type === 'hardBreak') {
 			separate();

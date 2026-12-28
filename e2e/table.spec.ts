@@ -71,6 +71,65 @@ test('a list pasted into a cell becomes one line, in that cell', async ({ page }
 	await expect(cells(page)).toHaveCount(6);
 	await expect(cells(page).first()).toHaveText('Zvířata: pes kočka');
 	await expect(cells(page).first().locator('strong')).toHaveText('pes');
+	await page.keyboard.press('Enter');
+	await pasteHtml(page, '<p>X</p><p>Y</p>');
+	await expect(cells(page)).toHaveCount(6);
+	await expect(cells(page).nth(2)).toHaveText('X Y');
+});
+
+test('cells copied in a table are pasted as cells', async ({ page }) => {
+	await pasteTable(page, 'ab', 'cd', 'ef');
+	await cells(page).first().click();
+	await cells(page)
+		.nth(3)
+		.click({ modifiers: ['Shift'] });
+	await expect(text(page).locator('.selectedCell')).toHaveCount(4);
+	const html = await text(page).evaluate((el) => {
+		const transfer = new DataTransfer();
+		el.dispatchEvent(
+			new ClipboardEvent('copy', { clipboardData: transfer, bubbles: true, cancelable: true })
+		);
+		return transfer.getData('text/html');
+	});
+	await cells(page).nth(2).click();
+	await pasteHtml(page, html);
+	await expect.poll(() => shown(page)).toEqual(['ab', 'ab', 'cd']);
+});
+
+test('a dash typed for an empty value stays in its cell', async ({ page }) => {
+	await insertTable(page);
+	await page.keyboard.type('a');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('--- x');
+	await expect(text(page).locator('table')).toHaveCount(1);
+	await expect(cells(page).nth(2)).toHaveText('--- x');
+	// Outside a table it still draws a line.
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('---');
+	await expect(text(page).locator('hr')).toHaveCount(1);
+});
+
+test('paragraphs dropped into a cell become one line there', async ({ page }) => {
+	await insertTable(page);
+	await cells(page)
+		.nth(2)
+		.evaluate((cell) => {
+			const transfer = new DataTransfer();
+			transfer.setData('text/html', '<p>X</p><p>Y</p>');
+			const box = cell.getBoundingClientRect();
+			cell.dispatchEvent(
+				new DragEvent('drop', {
+					dataTransfer: transfer,
+					clientX: box.x + box.width / 2,
+					clientY: box.y + box.height / 2,
+					bubbles: true,
+					cancelable: true
+				})
+			);
+		});
+	await expect(cells(page)).toHaveCount(6);
+	await expect(cells(page).nth(2)).toHaveText('X Y');
 });
 
 test('a pasted table keeps its columns where cells were merged or held a list', async ({

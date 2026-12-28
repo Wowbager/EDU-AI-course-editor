@@ -11,6 +11,7 @@ import {
 	looksLikeMarkdown,
 	parseMarkdown,
 	serializeMarkdown,
+	toOneLine,
 	plainLineStarts,
 	type DocNode,
 	type Mark
@@ -276,6 +277,13 @@ describe('writing Markdown the app shows the same way', () => {
 		expect(
 			serializeMarkdown(doc([paragraph(), paragraph([text('*a*')]), paragraph()]), SNIFFED)
 		).toBe('\\*a\\*');
+	});
+});
+
+describe('on one line', () => {
+	it('code of several lines joins with spaces', () => {
+		const code = parse('```\na\nb\n```', ALWAYS_MARKDOWN);
+		expect(toOneLine(code)).toEqual(p(text('a b')));
 	});
 });
 

@@ -17,7 +17,7 @@ import { Heading } from '@tiptap/extension-heading';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { Image } from '@tiptap/extension-image';
 import { Placeholder } from '@tiptap/extensions';
-import { Slice, type Node as PMNode } from '@tiptap/pm/model';
+import { Slice, type Node as PMNode, type Schema } from '@tiptap/pm/model';
 import { NodeSelection, type Transaction } from '@tiptap/pm/state';
 import {
 	parseMarkdown,
@@ -31,7 +31,7 @@ import { parsePlainText } from '$lib/domain/markdown/parse';
 import { ListInputRules } from './lists';
 import { MathNode } from './math';
 import { IMAGE_URL, cleanPastedHtml, pastedTextIsMarkdown } from './paste';
-import { pasteIntoCell, tableExtensions } from './table';
+import { dropIntoCell, pasteIntoCell, tableExtensions } from './table';
 
 export interface RichEditorOptions {
 	element: HTMLElement;
@@ -117,17 +117,16 @@ export function createRichEditor(options: RichEditorOptions) {
 			},
 			handlePaste: (view, event, slice) =>
 				takeFiles(event.clipboardData, options) ||
-				pasteIntoCell(view, slice, () => {
-					const line = toOneLine({ type: 'doc', content: sliceBlocks(slice) as DocNode[] });
-					return Slice.maxOpen(view.state.schema.nodeFromJSON(line).content);
-				}),
-			handleDrop: (view, event) => {
+				pasteIntoCell(view, slice, () => oneLine(view.state.schema, slice)),
+			handleDrop: (view, event, slice, moved) => {
 				const drop = event as DragEvent;
 				// The picture goes where it was dropped, not where the caret happened to be.
 				const at = view.posAtCoords({ left: drop.clientX, top: drop.clientY });
-				return takeFiles(drop.dataTransfer, options, () => {
+				const placed = takeFiles(drop.dataTransfer, options, () => {
 					if (at) editor.commands.setTextSelection(at.pos);
 				});
+				if (placed || !at) return placed;
+				return dropIntoCell(view, slice, at.pos, moved, () => oneLine(view.state.schema, slice));
 			},
 			handleKeyDown: (_view, event) => {
 				if (event.isComposing) return false;
@@ -347,6 +346,12 @@ function sliceBlocks(slice: Slice): JSONContent[] {
 	});
 	if (inlineRun.length) nodes.push({ type: 'paragraph', content: inlineRun });
 	return nodes;
+}
+
+/** All a slice holds on one line, open at both ends to flow into the line it lands in. */
+function oneLine(schema: Schema, slice: Slice): Slice {
+	const line = toOneLine({ type: 'doc', content: sliceBlocks(slice) as DocNode[] });
+	return Slice.maxOpen(schema.nodeFromJSON(line).content);
 }
 
 /** Pasted plain text: Markdown when it reads as Markdown, words and line breaks when not. */

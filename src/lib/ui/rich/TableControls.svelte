@@ -61,6 +61,9 @@
 		column: Box | null;
 		addRow: Box | null;
 		addColumn: Box | null;
+		/** All that is on screen of the row and of the column. */
+		wholeRow: Box;
+		wholeColumn: Box;
 	}
 
 	let overlay = $state<HTMLElement | null>(null);
@@ -134,11 +137,21 @@
 		const rowMiddle = (r.top + r.bottom) / 2;
 		const columnMiddle = (c.left + c.right) / 2;
 		const shown = bottom > top;
-		const lastColumn =
-			table.rows[0].cells[table.rows[0].cells.length - 1].getBoundingClientRect().width;
 		const lastRow = table.rows[table.rows.length - 1].getBoundingClientRect().height;
 		places = {
 			rows: table.rows.length,
+			wholeRow: place(
+				left,
+				Math.max(r.top, top),
+				Math.max(right - left, 0),
+				Math.max(Math.min(r.bottom, bottom) - Math.max(r.top, top), 0)
+			),
+			wholeColumn: place(
+				Math.max(c.left, left),
+				top,
+				Math.max(Math.min(c.right, right) - Math.max(c.left, left), 0),
+				Math.max(bottom - top, 0)
+			),
 			columns: table.rows[0].cells.length,
 			row:
 				shown && rowMiddle >= top && rowMiddle <= bottom
@@ -148,12 +161,10 @@
 				shown && columnMiddle >= left && columnMiddle <= right
 					? place(columnMiddle - 12, top - 10, 24, HANDLE)
 					: null,
-			// Each + once its last column or row is in sight. A table as wide as the field, or cut
-			// off at the bottom, has no room beside it: the + lies on its edge.
-			addColumn:
-				shown && box.right - lastColumn / 2 <= sideways.right
-					? place(Math.min(right + 2, origin.right - EDGE - 1), top, EDGE, bottom - top)
-					: null,
+			// A table as wide as the field, or cut off at the bottom, has the + on its edge.
+			addColumn: shown
+				? place(Math.min(right + 2, origin.right - EDGE - 1), top, EDGE, bottom - top)
+				: null,
 			addRow:
 				shown && box.bottom - lastRow / 2 <= seen.bottom
 					? place(left, Math.min(box.bottom + 1, seen.bottom - EDGE), right - left, EDGE)
@@ -239,6 +250,7 @@
 		const { pos, row, column } = spot;
 		const lines = axis === 'row' ? [...dom.rows] : [...dom.rows[0].cells];
 		const from = axis === 'row' ? row : column;
+		const { doc } = editor.state;
 		const edges = (el: Element) => {
 			const box = el.getBoundingClientRect();
 			return axis === 'row' ? [box.top, box.bottom] : [box.left, box.right];
@@ -251,19 +263,22 @@
 			lines,
 			from,
 			(next) => {
-				const state = next && {
-					...next,
-					offset: Math.min(Math.max(next.offset, least), most)
-				};
-				if (state === null && drag?.state.moved) {
+				// The text changed under the drag (an undo, a picture that arrived): it is over.
+				const state = next &&
+					editor.state.doc === doc && {
+						...next,
+						offset: Math.min(Math.max(next.offset, least), most)
+					};
+				if (next === null && drag?.state.moved) {
 					swallowClick = true;
 					setTimeout(() => (swallowClick = false));
 				}
-				drag = state && { axis, state };
+				drag = state ? { axis, state } : null;
 				if (editor.isDestroyed) return;
-				editor.view.dispatch(showDrag(editor.state, state && { pos, axis, drag: state }));
+				editor.view.dispatch(showDrag(editor.state, state ? { pos, axis, drag: state } : null));
 			},
 			(from, to) => {
+				if (editor.state.doc !== doc) return;
 				const moved = moveLine(editor.state, pos, axis, from, to);
 				if (moved) act(moved);
 			},
@@ -286,6 +301,9 @@
 <div class="controls" bind:this={overlay}>
 	{#if places && spot}
 		{const at = $derived(spot)}
+		<!-- What an open menu acts on. -->
+		{#if rowMenu}<div class="target" style={style(places.wholeRow)}></div>{/if}
+		{#if columnMenu}<div class="target" style={style(places.wholeColumn)}></div>{/if}
 		{#if places.row && carried?.axis !== 'column'}
 			<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 			<div
@@ -312,6 +330,7 @@
 						<MenuItem icon={Trash} danger onclick={() => remove('row', at.row)}
 							>Smazat řádek</MenuItem
 						>
+						<MenuSeparator />
 					{/if}
 					<MenuItem icon={Trash} danger onclick={removeTable}>Smazat tabulku</MenuItem>
 				</Menu>
@@ -342,6 +361,7 @@
 						<MenuItem icon={Trash} danger onclick={() => remove('column', at.column)}
 							>Smazat sloupec</MenuItem
 						>
+						<MenuSeparator />
 					{/if}
 					<MenuItem icon={Trash} danger onclick={removeTable}>Smazat tabulku</MenuItem>
 				</Menu>
@@ -381,6 +401,10 @@
 		inset: 0;
 		z-index: 1;
 		pointer-events: none;
+	}
+	.target {
+		position: absolute;
+		background: var(--primary-dark-08);
 	}
 	.handle,
 	.add {
@@ -424,7 +448,7 @@
 		padding: 0;
 		border: 0;
 		border-radius: 4px;
-		background: var(--primary-dark-06);
+		background: none;
 		color: var(--e-text-muted);
 		cursor: pointer;
 	}

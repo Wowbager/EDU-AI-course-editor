@@ -975,10 +975,10 @@
 		background: none;
 		padding: 0;
 	}
-	/* Room under a table for its +, always there, so that nothing moves when it shows. */
+	/* Room under and beside a table for its +, always there, so that nothing moves when it shows. */
 	.surface :global(.rich-content .tableWrapper) {
 		margin: 0;
-		padding-bottom: 16px;
+		padding: 0 18px 20px 0;
 		overflow-x: auto;
 	}
 	/* Each cell draws its own lines: collapsed ones stay behind when a row is carried. */
