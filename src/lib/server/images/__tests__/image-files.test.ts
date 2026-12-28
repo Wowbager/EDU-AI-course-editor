@@ -4,11 +4,17 @@
  * Uses a real temp directory (os.tmpdir()) so the atomic-write logic runs against
  * a real filesystem — the same approach as `version-files.test.ts`.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { ImageFiles, ImageError, MAX_IMAGE_BYTES, MAX_IMAGES_PER_OWNER } from '../files';
+import {
+	ImageFiles,
+	ImageError,
+	MAX_IMAGE_BYTES,
+	MAX_IMAGES_PER_OWNER,
+	TRASH_DAYS
+} from '../files';
 
 const FAKE_OWNER = 'ws_' + '0'.repeat(64);
 const PNG_1PX = new Uint8Array([
@@ -132,7 +138,11 @@ describe('ImageFiles', () => {
 	});
 
 	describe('delete', () => {
-		it('removes the image from the index and deletes the file', async () => {
+		const later = (days: number) =>
+			vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + days * 86_400_000 });
+		afterEach(() => vi.useRealTimers());
+
+		it('takes the image out of the gallery; its file stays, so Ctrl+Z still shows it', async () => {
 			const meta = await store.upload(FAKE_OWNER, PNG_1PX, 'to-delete.png', 'image/png');
 			const servedBefore = await store.serveFile(meta.id);
 			expect(servedBefore).not.toBeNull();
@@ -143,8 +153,31 @@ describe('ImageFiles', () => {
 			const { items } = await store.list(FAKE_OWNER);
 			expect(items).toHaveLength(0);
 
-			const servedAfter = await store.serveFile(meta.id);
-			expect(servedAfter).toBeNull();
+			const served = await store.serveFile(meta.id);
+			expect(served).not.toBeNull();
+			served!.stream.destroy();
+			servedBefore!.stream.destroy();
+		});
+
+		it('removes the file with the next upload once its time is up, not before', async () => {
+			const meta = await store.upload(FAKE_OWNER, PNG_1PX, 'old.png', 'image/png');
+			await store.delete(FAKE_OWNER, meta.id);
+			later(TRASH_DAYS - 1);
+			await store.upload(FAKE_OWNER, PNG_1PX, 'a.png', 'image/png');
+			expect(await store.picture(meta.id)).not.toBeNull();
+			later(2);
+			await store.upload(FAKE_OWNER, PNG_1PX, 'b.png', 'image/png');
+			expect(await store.picture(meta.id)).toBeNull();
+			expect((await store.list(FAKE_OWNER)).items).toHaveLength(2);
+		});
+
+		it('keeps the file for as long as a saved version shows it', async () => {
+			const versioned = new ImageFiles(dir, async () => true);
+			const meta = await versioned.upload(FAKE_OWNER, PNG_1PX, 'used.png', 'image/png');
+			await versioned.delete(FAKE_OWNER, meta.id);
+			later(TRASH_DAYS + 1);
+			await versioned.upload(FAKE_OWNER, PNG_1PX, 'a.png', 'image/png');
+			expect(await versioned.picture(meta.id)).not.toBeNull();
 		});
 
 		it('returns false when deleting a nonexistent image id', async () => {

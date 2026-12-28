@@ -1,7 +1,7 @@
 /**
  * DELETE /images/gallery/[id]
  *
- * Removes an image from the owner's gallery index and deletes the file from disk.
+ * Takes an image out of the owner's gallery; its file goes later (`TRASH_DAYS`).
  * Requires `x-editor-workspace` header (owner identification).
  *
  * With `?unless=saved` a picture a saved version of the owner's courses shows is kept

@@ -218,7 +218,7 @@ test('deleting from the gallery says where the picture goes from, and takes it f
 		.click();
 	const confirm = page.getByRole('dialog', { name: 'Smazat obrázek?' });
 	await expect(confirm).toContainText(
-		'zmizí z galerie i ze všech míst v tomto kurzu, kde je použitý. Nejde to vrátit.'
+		'zmizí z galerie i ze všech míst v tomto kurzu, kde je použitý. Do kurzu ho vrátí Zpět, do galerie ne.'
 	);
 	await confirm.getByRole('button', { name: 'Smazat', exact: true }).click();
 	await expect(confirm).toHaveCount(0);

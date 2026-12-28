@@ -277,8 +277,8 @@
 	>
 		<p class="delete-prompt">
 			Obrázek <strong>{toDelete.name}</strong> zmizí z galerie{usedHere
-				? ' i ze všech míst v tomto kurzu, kde je použitý'
-				: ''}. Nejde to vrátit.
+				? ' i ze všech míst v tomto kurzu, kde je použitý. Do kurzu ho vrátí Zpět, do galerie ne.'
+				: '. Do galerie už ho vrátit nejde.'}
 		</p>
 		{#if deleteError}<p class="error-msg" role="alert">{deleteError}</p>{/if}
 		{#snippet footer(notice)}

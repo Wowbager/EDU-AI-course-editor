@@ -25,6 +25,14 @@ import { disk, DISK_FULL } from '../disk';
 export { MAX_IMAGE_BYTES };
 /** Per workspace: with pictures of at most 1 MB, about 100 MB at most. */
 export const MAX_IMAGES_PER_OWNER = 100;
+/**
+ * How long a deleted picture's file stays: Ctrl+Z, another course or a version may still
+ * show it. After that it goes with the owner's next upload or deletion, unless one of the
+ * owner's saved versions has it.
+ */
+export const TRASH_DAYS = 30;
+/** Deleted pictures kept at once, the oldest going first, so deleting still makes room. */
+export const MAX_TRASH_PER_OWNER = 100;
 
 export const ALLOWED_MIME = new Set<string>(IMAGE_TYPES.map((type) => type.mime));
 
@@ -66,6 +74,8 @@ export interface ImageMeta {
 
 interface ImageIndex {
 	items: ImageMeta[];
+	/** Taken out of the gallery, their files still served (`TRASH_DAYS`). */
+	trash?: { id: string; deletedAt: string }[];
 }
 
 export interface ServedFile {
@@ -85,8 +95,28 @@ export class ImageFiles {
 	#root: string;
 	#queues = new Map<string, Promise<unknown>>();
 
-	constructor(root: string) {
+	#inVersion: (owner: string, id: string) => Promise<boolean>;
+
+	constructor(
+		root: string,
+		/** Whether a saved version of the owner's courses shows the picture. */
+		inVersion: (owner: string, id: string) => Promise<boolean> = async () => false
+	) {
 		this.#root = root;
+		this.#inVersion = inVersion;
+	}
+
+	/** The trash without what is due to go; the files of those are removed. */
+	async #emptied(owner: string, trash: NonNullable<ImageIndex['trash']>) {
+		const oldest = Date.now() - TRASH_DAYS * 86_400_000;
+		const kept: typeof trash = [];
+		// Newest first, as they were added.
+		for (const [i, entry] of trash.entries()) {
+			const due = i >= MAX_TRASH_PER_OWNER || !(Date.parse(entry.deletedAt) > oldest);
+			if (!due || (await this.#inVersion(owner, entry.id))) kept.push(entry);
+			else await rm(join(this.#publicDir(), entry.id), { force: true }).catch(() => {});
+		}
+		return kept;
 	}
 
 	#ownerDir(owner: string): string {
@@ -154,7 +184,7 @@ export class ImageFiles {
 			if (!(await disk().roomFor(this.#root, 'upload', bytes.byteLength)))
 				throw new ImageError(507, DISK_FULL);
 			try {
-				return await this.#write(ownerDir, publicDir, index, bytes, originalName, mimeType);
+				return await this.#write(owner, ownerDir, publicDir, index, bytes, originalName, mimeType);
 			} catch (e) {
 				disk().release(this.#root, bytes.byteLength);
 				throw e;
@@ -163,6 +193,7 @@ export class ImageFiles {
 	}
 
 	async #write(
+		owner: string,
 		ownerDir: string,
 		publicDir: string,
 		index: ImageIndex,
@@ -191,19 +222,21 @@ export class ImageFiles {
 		};
 
 		await mkdir(ownerDir, { recursive: true });
-		const updated: ImageIndex = { items: [meta, ...index.items] };
+		const updated: ImageIndex = {
+			...index,
+			items: [meta, ...index.items],
+			trash: await this.#emptied(owner, index.trash ?? [])
+		};
 		await atomicWriteJson(join(ownerDir, 'index.json'), updated);
 		return meta;
 	}
 
 	/**
-	 * Remove an image from the owner's gallery index and delete the file
-	 * from public storage.
+	 * Take an image out of the owner's gallery. Its file stays for `TRASH_DAYS`.
 	 */
 	async delete(owner: string, id: string): Promise<boolean> {
 		if (!IMAGE_ID_RE.test(id)) return false;
 		const ownerDir = this.#ownerDir(owner);
-		const publicDir = this.#publicDir();
 
 		return this.#serial(owner, async () => {
 			const index = await readIndex(ownerDir);
@@ -212,14 +245,12 @@ export class ImageFiles {
 				return false;
 			}
 			index.items.splice(idx, 1);
+			index.trash = await this.#emptied(owner, [
+				{ id, deletedAt: new Date().toISOString() },
+				...(index.trash ?? [])
+			]);
 			await mkdir(ownerDir, { recursive: true });
 			await atomicWriteJson(join(ownerDir, 'index.json'), index);
-
-			try {
-				await rm(join(publicDir, id), { force: true });
-			} catch {
-				// Non-fatal if already removed
-			}
 
 			return true;
 		});

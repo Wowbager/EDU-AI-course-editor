@@ -1,5 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { resolve } from 'node:path';
+import { versionFiles } from '../versions/instance';
 import { ImageFiles } from './files';
 
 /**
@@ -8,7 +9,9 @@ import { ImageFiles } from './files';
  */
 let files: ImageFiles | null = null;
 export function imageFiles(): ImageFiles {
-	files ??= new ImageFiles(resolve(env.DATA_DIR || '.data'));
+	files ??= new ImageFiles(resolve(env.DATA_DIR || '.data'), (owner, id) =>
+		versionFiles().mentions(owner, id)
+	);
 	return files;
 }
 
