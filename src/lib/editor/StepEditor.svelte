@@ -956,9 +956,19 @@
 				<div class="step-extras">
 					<SettingsSection label="Další nastavení kroku" autoOpen={extrasTargeted}>
 						<div class="extras">
-							<FieldGroup fields={extraFields} {read} write={set} />
+							<FieldGroup
+								fields={extraFields}
+								at={{ blockId: block.block_id, stepId: step.id }}
+								{read}
+								write={set}
+							/>
 							{#if step.type === 'question' && questionExtras.length > 0}
-								<FieldGroup fields={questionExtras} read={readQuestion} write={setQuestion} />
+								<FieldGroup
+									fields={questionExtras}
+									at={{ blockId: block.block_id, stepId: step.id, field: 'question' }}
+									read={readQuestion}
+									write={setQuestion}
+								/>
 							{/if}
 							{#if criteriaShown && step.question}
 								<CriteriaEditor

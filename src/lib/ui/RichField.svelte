@@ -49,7 +49,7 @@
 	import { imageAddress, imageErrorText, uploadImage } from '$lib/api/images';
 	import { IMAGE_PROBLEM_TEXT } from '$lib/images/limits';
 
-	interface Props {
+	interface Field {
 		value: string | undefined;
 		label: string;
 		/** How the app reads this field: sniffed, always Markdown, or one inline line. */
@@ -63,14 +63,15 @@
 		onblur?: () => void;
 		/** Enter in a one-line field, after it has ended the edit (the field blurs first). */
 		onenter?: () => void;
-		ref?: Ref;
-		/**
-		 * Where the text is in the course, for a field that has no `ref` because it marks no
-		 * issues and no visit. A picture still on its way when the field goes is put there.
-		 */
-		home?: Ref;
 		describedby?: string;
 	}
+
+	/**
+	 * `ref` is the text's address in the course, and marks its issues and that it was
+	 * visited. A field that does neither here gives the address as `home`. One of them has
+	 * to be there: a picture still on its way when the field goes is put at that address.
+	 */
+	type Props = Field & ({ ref: Ref; home?: Ref } | { ref?: Ref; home: Ref });
 
 	let {
 		value,
@@ -197,17 +198,24 @@
 		if (changed) onchange(next);
 	}
 
+	/**
+	 * The text the teacher is in. Leaving may wait for a press to end (`onfocusout`), and
+	 * when that press opened another card, `ref` is the next card's by then.
+	 */
+	let entered: Ref | undefined;
+
 	function leave() {
 		closeMath();
 		imagePanel = null;
 		rich?.end();
 		typing.end();
-		if (ref) store.touchField(ref);
+		if (entered) store.touchField(entered);
 		onblur?.();
 	}
 
 	function onfocusin(event: FocusEvent) {
 		focused = true;
+		entered = ref;
 		// Focus coming back into the text from the image row is leaving the row, even when
 		// the click lands where the caret already was and no transaction follows.
 		if (imagePanel !== null && event.target instanceof Node && host?.contains(event.target))
@@ -547,11 +555,12 @@
 			const src = imageAddress(await uploadImage(files[0]));
 			if (rich !== null)
 				run((c) => c.insertContent({ type: 'image', attrs: { src, alt: '' } }).run());
-			else if (!appendTo(courseId, target, src))
+			else if (store.doc.course_id === courseId && !appendTo(target, src))
 				notices.show({ text: 'Obrázek se do textu nevložil. Najdeš ho v galerii obrázků.' });
 		} catch (e) {
 			failed = imageErrorText(e, 'upload');
-			if (gone) notices.show({ text: `Obrázek se do textu nevložil. ${failed}` });
+			if (gone && store.doc.course_id === courseId)
+				notices.show({ text: `Obrázek se do textu nevložil. ${failed}` });
 		} finally {
 			uploads--;
 		}
@@ -561,12 +570,11 @@
 	}
 
 	/** The picture at the end of the text at `target`; false when that is no longer there. */
-	function appendTo(courseId: string, target: Ref | undefined, src: string): boolean {
-		if (target?.field === undefined || store.doc.course_id !== courseId) return false;
+	function appendTo(target: Ref | undefined, src: string): boolean {
+		if (target?.field === undefined) return false;
 		const place = { ...target, field: target.field };
 		const before = store.doc;
 		store.endEdit();
-		// No `ref` in the result: the teacher stays where they are now.
 		return store.apply((d) => appendPicture(d, place, src, inline)).doc !== before;
 	}
 

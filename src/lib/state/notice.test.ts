@@ -156,9 +156,9 @@ describe('a notice belongs to the place that raised it', () => {
 					expect(allowed.get(place.shown.text), sequence.join(', ')).toContain(place);
 				}
 			}
-			// Nothing said last is ever lost: with every dialog closed the page shows something.
+			// What was said last is never lost: with every dialog closed the page shows it.
 			for (const { close } of [...open].reverse()) close();
-			if (said > 0) expect(page.shown, sequence.join(', ')).not.toBeNull();
+			if (said > 0) expect(page.shown?.text, sequence.join(', ')).toBe(`n${said - 1}`);
 			page.clear();
 		}
 	});

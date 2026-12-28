@@ -119,7 +119,7 @@
 	{#if id === 'main'}
 		<div class="settings">
 			<div class="grid">
-				<FieldGroup fields={inSection('main')} {read} write={set} />
+				<FieldGroup fields={inSection('main')} at={{}} {read} write={set} />
 
 				<div class="row">
 					<span>Typ kurzu</span>
@@ -153,9 +153,9 @@
 				<code class="id">{doc.course_id}</code>
 			</div>
 		</div>
-		<FieldGroup fields={inSection('meta')} {read} write={set} />
+		<FieldGroup fields={inSection('meta')} at={{}} {read} write={set} />
 	{:else}
-		<FieldGroup fields={inSection(id)} {read} write={set} />
+		<FieldGroup fields={inSection(id)} at={{}} {read} write={set} />
 	{/if}
 {/snippet}
 

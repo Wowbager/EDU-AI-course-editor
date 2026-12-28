@@ -39,9 +39,9 @@ async function deleteSecondLesson(page: Page) {
 	await expect(toast(page)).toContainText('Lekce smazána');
 }
 
-async function pastePictures(page: Page, count: number) {
-	await text(page).click();
-	await text(page).evaluate(
+async function pastePictures(page: Page, count: number, field = text(page)) {
+	await field.click();
+	await field.evaluate(
 		(element, { count, png }) => {
 			const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
 			const clipboardData = new DataTransfer();
@@ -131,6 +131,30 @@ test('a picture whose upload ends after the card was left goes into that card', 
 	await cards(page).nth(1).click();
 	await expect(text(page)).toContainText('Každý zlomek se skládá');
 	await expect(pictures(page)).toHaveCount(0);
+});
+
+test("a picture pasted into the card's own hint gets there after the dialog is closed", async ({
+	page
+}) => {
+	const release = await holdUpload(page);
+	await cards(page).nth(0).click();
+	const settings = page
+		.locator('main')
+		.getByRole('button', { name: 'Nastavení karty', exact: true });
+	const dialog = page.getByRole('dialog', { name: 'Nastavení karty' });
+	const hint = dialog.locator('.rich-content').first();
+	await settings.click();
+	await dialog.getByText('Nápověda pro celou kartu').click();
+	await pastePictures(page, 1, hint);
+	await expect(dialog.getByText('Nahrávám obrázek…')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Hotovo' }).click();
+	await expect(dialog).toHaveCount(0);
+	const done = page.waitForResponse('**/images/upload');
+	release();
+	await done;
+	await settings.click();
+	if (!(await hint.isVisible())) await dialog.getByText('Nápověda pro celou kartu').click();
+	await expect(hint.locator('img:not(.ProseMirror-separator)')).toHaveCount(1);
 });
 
 test('an upload that fails after the card was left is still said', async ({ page }) => {

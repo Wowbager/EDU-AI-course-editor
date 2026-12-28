@@ -3413,7 +3413,7 @@ footer forgot the slot (Stáhnout) and drew it twice in a pile of two.
 **A place owns its notices.** The page and each `Modal` have their own `Notices`, and a
 component gets the right one from context (`useNotices()`). Only the top place shows its
 notice. Under a dialog a notice waits with its clock stopped; a closing dialog leaves its
-notice to the place beneath. Opening another course clears them all. The AI queue and the
+notice to the place beneath, unless that has a newer one. Opening another course clears them all. The AI queue and the
 backpack speak as the page, whatever dialog is open.
 
 **No list of combinations to test.** `notice.test.ts` runs every short sequence of

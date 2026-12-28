@@ -33,7 +33,8 @@ class Dialogs {
  * raised it (`useNotices` in `ui/context.ts`). Only the place on top shows its notice,
  * because everything under a modal dialog is inert:
  *  - under a dialog a notice waits, its clock stopped, and shows when the dialog closes;
- *  - a dialog that closes leaves its notice to the place beneath it;
+ *  - a dialog that closes leaves its notice to the place beneath it, unless that has a
+ *    newer one;
  *  - so a notice never goes up, into a dialog opened after it.
  */
 export class Notices {
@@ -86,7 +87,9 @@ export class Notices {
 		const beneath = this.#dialogs.open[at - 1] ?? this.#page;
 		this.#dialogs.open = this.#dialogs.open.filter((place) => place !== this);
 		this.#heir = beneath;
-		if (this.current !== null) beneath.current = this.current;
+		// Whichever was said last: the page may have said something under the dialog since.
+		if (this.current !== null && this.current.id > (beneath.current?.id ?? 0))
+			beneath.current = this.current;
 		this.dismiss();
 		this.#top.resume();
 	}

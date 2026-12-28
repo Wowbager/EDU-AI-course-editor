@@ -1416,6 +1416,7 @@ describe('appendPicture', () => {
 		expect(result.doc.blocks[1]).toBe(second);
 		// The teacher is elsewhere by now, and stays there.
 		expect(result.ref).toBeUndefined();
+		expect(result.undoRef).toEqual(ref);
 	});
 
 	it('keeps an answer on its one line, and starts an empty text with the picture', () => {

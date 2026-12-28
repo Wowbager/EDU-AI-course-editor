@@ -182,7 +182,8 @@ export function appendPicture(
 		const gap = before === '' ? '' : inline ? ' ' : '\n\n';
 		return deepSet(node, path, `${before}${gap}![](${src})`) as typeof node;
 	});
-	return { doc: placed ? next : doc, description: 'Obrázek vložen' };
+	// The teacher is somewhere else and stays there; an undo shows them what it took back.
+	return { doc: placed ? next : doc, undoRef: ref, description: 'Obrázek vložen' };
 }
 
 function mapOption(

@@ -104,7 +104,7 @@
 	{#if lesson !== undefined}
 		{#if id === 'main'}
 			<div class="fields" bind:this={fieldsEl}>
-				<FieldGroup fields={inSection('main')} {read} write={set} />
+				<FieldGroup fields={inSection('main')} at={{ lessonId }} {read} write={set} />
 			</div>
 
 			{#if totals !== undefined}
@@ -135,13 +135,13 @@
 				<dd>{Math.round(didactics.practiceShare * 100)} %</dd>
 			</dl>
 		{:else if id === 'ai'}
-			<FieldGroup fields={inSection('ai')} {read} write={set} />
+			<FieldGroup fields={inSection('ai')} at={{ lessonId }} {read} write={set} />
 		{:else if id === 'meta'}
 			<div class="row">
 				<span class="label">Identifikátor</span>
 				<code>{lesson.lesson_id}</code>
 			</div>
-			<FieldGroup fields={inSection('meta')} {read} write={set} />
+			<FieldGroup fields={inSection('meta')} at={{ lessonId }} {read} write={set} />
 		{/if}
 	{/if}
 {/snippet}
