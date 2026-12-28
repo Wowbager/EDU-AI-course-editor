@@ -140,35 +140,49 @@ export function setField(doc: CourseV2, ref: Ref, value: unknown): CommandResult
 	}
 
 	const apply = <T extends object>(node: T): T => deepSet(node, field.split('.'), value) as T;
-	const description = `Změna pole ${field}`;
+	return { doc: mapAt(doc, ref, apply), ref, description: `Změna pole ${field}` };
+}
 
-	if (ref.optionId !== undefined && ref.blockId !== undefined && ref.stepId !== undefined) {
-		return {
-			doc: mapOption(doc, ref.blockId, ref.stepId, ref.optionId, apply),
-			ref,
-			description
-		};
-	}
-	if (ref.stepId !== undefined && ref.blockId !== undefined) {
-		return { doc: mapStep(doc, ref.blockId, ref.stepId, apply), ref, description };
-	}
-	if (ref.lessonId !== undefined && ref.blockId !== undefined) {
-		return {
-			doc: mapLesson(doc, ref.lessonId, (lesson) => ({
-				...lesson,
-				blocks: lesson.blocks.map((b) => (b.block_id === ref.blockId ? apply(b) : b))
-			})),
-			ref,
-			description
-		};
-	}
-	if (ref.blockId !== undefined) {
-		return { doc: mapBlock(doc, ref.blockId, apply), ref, description };
-	}
-	if (ref.lessonId !== undefined) {
-		return { doc: mapLesson(doc, ref.lessonId, apply), ref, description };
-	}
-	return { doc: apply(doc), ref, description };
+/** The node a ref addresses, whatever its level, changed by `apply`. */
+function mapAt(doc: CourseV2, ref: Ref, apply: <T extends object>(node: T) => T): CourseV2 {
+	if (ref.optionId !== undefined && ref.blockId !== undefined && ref.stepId !== undefined)
+		return mapOption(doc, ref.blockId, ref.stepId, ref.optionId, apply);
+	if (ref.stepId !== undefined && ref.blockId !== undefined)
+		return mapStep(doc, ref.blockId, ref.stepId, apply);
+	if (ref.lessonId !== undefined && ref.blockId !== undefined)
+		return mapLesson(doc, ref.lessonId, (lesson) => ({
+			...lesson,
+			blocks: lesson.blocks.map((b) => (b.block_id === ref.blockId ? apply(b) : b))
+		}));
+	if (ref.blockId !== undefined) return mapBlock(doc, ref.blockId, apply);
+	if (ref.lessonId !== undefined) return mapLesson(doc, ref.lessonId, apply);
+	return apply(doc);
+}
+
+/**
+ * A picture at the end of the text `ref` addresses: for one whose upload ended after the
+ * teacher had left the field it was pasted into. The document comes back as it is when
+ * that text's place is gone. `inline` is a text of one line (an answer).
+ */
+export function appendPicture(
+	doc: CourseV2,
+	ref: Ref & { field: string },
+	src: string,
+	inline: boolean
+): CommandResult {
+	const path = ref.field.split('.');
+	let placed = false;
+	const next = mapAt(doc, ref, (node) => {
+		placed = true;
+		const text = path.reduce<unknown>(
+			(at, key) => (at as Record<string, unknown> | undefined)?.[key],
+			node
+		);
+		const before = typeof text === 'string' ? text.trimEnd() : '';
+		const gap = before === '' ? '' : inline ? ' ' : '\n\n';
+		return deepSet(node, path, `${before}${gap}![](${src})`) as typeof node;
+	});
+	return { doc: placed ? next : doc, description: 'Obrázek vložen' };
 }
 
 function mapOption(

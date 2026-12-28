@@ -670,6 +670,7 @@
 					dialect={SNIFFED}
 					emptyText="Napiš, co si má žák přečíst."
 					invalid={missingText !== undefined}
+					home={{ blockId: block.block_id, stepId: step.id, field: 'content' }}
 					onchange={(v) => set('content', v)}
 				/>
 				{#if missingText}
@@ -809,6 +810,7 @@
 						value={step.content}
 						dialect={SNIFFED}
 						emptyText="Zadání otázky"
+						home={{ blockId: block.block_id, stepId: step.id, field: 'content' }}
 						onchange={(v) => set('content', v)}
 					/>
 

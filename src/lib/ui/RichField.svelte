@@ -30,11 +30,11 @@
 		CircleQuestionMark
 	} from '@lucide/svelte';
 	import { canEditVisually, type MarkdownDialect } from '$lib/domain/markdown';
-	import { setField } from '$lib/domain/commands';
+	import { appendPicture, setField } from '$lib/domain/commands';
 	import type { Ref } from '$lib/domain/ref';
 	import type { Transaction } from '@tiptap/pm/state';
 	import { markdownEditor } from './codemirror';
-	import { useStore } from './context';
+	import { useNotices, useStore } from './context';
 	import Menu from './Menu.svelte';
 	import MenuItem from './MenuItem.svelte';
 	import MenuSeparator from './MenuSeparator.svelte';
@@ -64,6 +64,11 @@
 		/** Enter in a one-line field, after it has ended the edit (the field blurs first). */
 		onenter?: () => void;
 		ref?: Ref;
+		/**
+		 * Where the text is in the course, for a field that has no `ref` because it marks no
+		 * issues and no visit. A picture still on its way when the field goes is put there.
+		 */
+		home?: Ref;
 		describedby?: string;
 	}
 
@@ -78,10 +83,12 @@
 		onblur,
 		onenter,
 		ref,
+		home,
 		describedby
 	}: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 
 	/** Leaving waits for a press that took the focus away; set while it does. */
 	let leaving = false;
@@ -168,7 +175,10 @@
 		untrack(() => rich?.setEditable(editable));
 	});
 
+	/** The field is no longer on screen; what it still has to say goes to the notice. */
+	let gone = false;
 	onDestroy(() => {
+		gone = true;
 		rich?.destroy();
 	});
 
@@ -519,26 +529,45 @@
 	/**
 	 * A picture file pasted or dropped into the text: uploaded, then placed where the
 	 * caret is by then. The teacher may have gone on writing; the picture follows them.
+	 * If they have left the card, or gone to the source view, there is no caret, and it
+	 * goes to the end of the text it was pasted into. That text is noted now: by then the
+	 * props of a field that is gone read as the next card's.
 	 */
 	async function uploadInto(files: File[]) {
 		if (files.length > 1) {
 			refused = IMAGE_PROBLEM_TEXT.several;
 			return;
 		}
+		const target = home ?? ref;
+		const courseId = store.doc.course_id;
 		uploads++;
 		refused = UPLOADING;
 		let failed: string | null = null;
 		try {
 			const src = imageAddress(await uploadImage(files[0]));
-			run((c) => c.insertContent({ type: 'image', attrs: { src, alt: '' } }).run());
+			if (rich !== null)
+				run((c) => c.insertContent({ type: 'image', attrs: { src, alt: '' } }).run());
+			else if (!appendTo(courseId, target, src))
+				notices.show({ text: 'Obrázek se do textu nevložil. Najdeš ho v galerii obrázků.' });
 		} catch (e) {
 			failed = imageErrorText(e, 'upload');
+			if (gone) notices.show({ text: `Obrázek se do textu nevložil. ${failed}` });
 		} finally {
 			uploads--;
 		}
 		// What went wrong stays to be read; only the "on its way" line is taken down.
 		if (failed) refused = failed;
 		else if (refused === UPLOADING && uploads === 0) refused = null;
+	}
+
+	/** The picture at the end of the text at `target`; false when that is no longer there. */
+	function appendTo(courseId: string, target: Ref | undefined, src: string): boolean {
+		if (target?.field === undefined || store.doc.course_id !== courseId) return false;
+		const place = { ...target, field: target.field };
+		const before = store.doc;
+		store.endEdit();
+		// No `ref` in the result: the teacher stays where they are now.
+		return store.apply((d) => appendPicture(d, place, src, inline)).doc !== before;
 	}
 
 	// ─── Source view ────────────────────────────────────────────────────────

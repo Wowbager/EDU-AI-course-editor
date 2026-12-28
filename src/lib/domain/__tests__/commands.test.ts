@@ -5,6 +5,7 @@ import { parseCourse } from '../document';
 import type { CourseV2 } from '../schema';
 import { buildIndex, isGoToKeyword } from '../index-doc';
 import {
+	appendPicture,
 	addBlock,
 	addLesson,
 	addOption,
@@ -1398,6 +1399,54 @@ describe('removeImageReferences', () => {
 		expect(result.blocks[0].hint).toBe('Podívej se: ');
 		expect(result.blocks[0].help).toBe(' a text');
 		expect(imageInUse(result, id, url)).toBe(false);
+	});
+});
+
+describe('appendPicture', () => {
+	it('puts the picture at the end of the text the ref addresses, and nowhere else', () => {
+		const doc = base();
+		const [first, second] = doc.blocks;
+		const ref = { blockId: first.block_id, stepId: first.steps[0].id, field: 'content' };
+		const result = appendPicture(doc, ref, '/images/file/a.png', false);
+		expect(result.doc.blocks[0].steps[0].content).toBe(
+			`${first.steps[0].content!.trimEnd()}\n\n![](/images/file/a.png)`
+		);
+		// The next card has a step with the same id.
+		expect(second.steps[0].id).toBe(first.steps[0].id);
+		expect(result.doc.blocks[1]).toBe(second);
+		// The teacher is elsewhere by now, and stays there.
+		expect(result.ref).toBeUndefined();
+	});
+
+	it('keeps an answer on its one line, and starts an empty text with the picture', () => {
+		const doc = base();
+		const block = doc.blocks.find((b) => b.steps.some((s) => s.question?.options?.length))!;
+		const step = block.steps.find((s) => s.question?.options?.length)!;
+		const option = step.question!.options![0];
+		const at = { blockId: block.block_id, stepId: step.id };
+		const answer = appendPicture(
+			doc,
+			{ ...at, optionId: option.id, field: 'text' },
+			'a.png',
+			true
+		).doc;
+		const solution = appendPicture(
+			setField(doc, { ...at, field: 'question.solution' }, undefined).doc,
+			{ ...at, field: 'question.solution' },
+			'a.png',
+			false
+		).doc;
+		const question = (d: CourseV2) =>
+			d.blocks.find((b) => b.block_id === block.block_id)!.steps.find((s) => s.id === step.id)!
+				.question!;
+		expect(question(answer).options![0].text).toBe(`${option.text} ![](a.png)`);
+		expect(question(solution).solution).toBe('![](a.png)');
+	});
+
+	it('changes nothing when the step is gone', () => {
+		const doc = base();
+		const ref = { blockId: doc.blocks[0].block_id, stepId: 'nope', field: 'content' };
+		expect(appendPicture(doc, ref, 'a.png', false).doc).toBe(doc);
 	});
 });
 
