@@ -385,7 +385,12 @@
 		// A step is "ho", a card "ji", several "je".
 		const pronoun = many ? 'je' : lost[0].ref.stepId === undefined ? 'ji' : 'ho';
 		const head = showIds ? list : `${list.charAt(0).toUpperCase()}${list.slice(1)}`;
-		const text = `${head} teď ${many ? 'nikam nevedou' : 'nikam nevede'} — žák ${pronoun} neuvidí`;
+		const text = `${head} teď ${many ? 'nikam nevedou' : 'nikam nevede'} — žák ${pronoun} ${
+			// A Výklad still draws a skipped step; another card nothing leads to is not seen.
+			block.type === 'display' && lost.every((i) => i.ref.stepId !== undefined)
+				? 'přeskočí'
+				: 'neuvidí'
+		}`;
 		cutOff = { entry, optionId, text };
 	}
 

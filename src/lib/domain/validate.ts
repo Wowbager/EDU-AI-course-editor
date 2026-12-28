@@ -264,20 +264,18 @@ function checkBlocks(
 		}
 
 		const reachable = reachableSteps(block);
-		// A Výklad draws every step up to the one the pupil is on, a skipped one too
-		// (OPEN-PROBLEMS #67): only what comes after the last reachable step is never seen.
-		const drawnTo =
-			block.type === 'display' ? block.steps.findLastIndex((s) => reachable.has(s.id)) : -1;
-		for (const [i, step] of block.steps.entries()) {
+		// A Výklad still draws a step the pupil skipped (OPEN-PROBLEMS #67), so not „neuvidí“.
+		const missed = block.type === 'display' ? 'Žák jej vždy přeskočí.' : 'Žák jej nikdy neuvidí.';
+		for (const step of block.steps) {
 			const stepRef: Ref = { blockId: block.block_id, stepId: step.id };
 			checkMedia(block, step, add, graded);
 
-			if (!reachable.has(step.id) && i > drawnTo) {
+			if (!reachable.has(step.id)) {
 				add(
 					'warning',
 					'W_UNREACHABLE_STEP',
 					stepRef,
-					`${capitalize(stepLabel(block, step))} v kartě „${cardName}“ není z ničeho dosažitelný — nevede k němu žádná cesta ani větvení. Žák jej nikdy neuvidí.`
+					`${capitalize(stepLabel(block, step))} v kartě „${cardName}“ není z ničeho dosažitelný — nevede k němu žádná cesta ani větvení. ${missed}`
 				);
 			}
 

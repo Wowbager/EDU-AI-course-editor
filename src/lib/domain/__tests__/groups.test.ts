@@ -233,13 +233,11 @@ describe('a Výklad card whose answers branch, as in the app', () => {
 		expect([...reachableSteps(card(steps))]).toEqual(['a', 'q', 'd']);
 	});
 
-	it('warns of a step after every way out, not of one jumped over, which the app draws', () => {
-		const unseen = (goTo: string[]) =>
-			validate(
-				course([card([text('a'), question('q', goTo), text('c'), text('d')])])
-			).warnings.flatMap((w) => (w.code === 'W_UNREACHABLE_STEP' ? [w.ref.stepId] : []));
-		expect(unseen(['d', 'END'])).toEqual([]);
-		expect(unseen(['END', 'END'])).toEqual(['c', 'd']);
+	it('says a step no answer leads to is skipped, not unseen: the app draws it', () => {
+		const doc = course([card([question('q', ['d', 'END']), text('c'), text('d')])]);
+		const found = validate(doc).warnings.filter((w) => w.code === 'W_UNREACHABLE_STEP');
+		expect(found.map((w) => w.ref.stepId)).toEqual(['c']);
+		expect(found[0].message).toContain('Žák jej vždy přeskočí.');
 	});
 
 	it('split in two, its jump still lands on the step it names', () => {
