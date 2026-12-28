@@ -259,6 +259,19 @@ describe('the write queue', () => {
 		expect(m.started[2]).toEqual(['A-1', 'A-2']);
 	});
 
+	it('a card being written when stopped is not started by a new batch if its call is refused', async () => {
+		const m = manual();
+		const q = new WriteQueue(m.run, { concurrency: 1, wait: async () => {} });
+		q.start(cards(1));
+		m.contexts.get('B0')!.report(m.batches.get('B0')![0], 'writing');
+		q.stop();
+		q.start([{ blockId: 'N', lessonId: 'LN' }]);
+		await m.finish('B0', { problem: 'rate' });
+		await m.finish('N');
+		expect(m.firsts()).toEqual(['B0', 'N']);
+		expect(states(q)).toEqual(['waiting', 'done']);
+	});
+
 	it('a stopped card asked for again in a new batch is written', () => {
 		const m = manual();
 		const q = new WriteQueue(m.run, { concurrency: 1 });

@@ -125,7 +125,9 @@ export class WriteQueue {
 	}
 
 	stop() {
-		for (const row of this.rows) if (row.state === 'waiting') this.#stopped.add(row.blockId);
+		// One being written too: if its call is refused, it waits like the others.
+		for (const row of this.rows)
+			if (row.state === 'waiting' || row.state === 'writing') this.#stopped.add(row.blockId);
 		this.running = false;
 	}
 
