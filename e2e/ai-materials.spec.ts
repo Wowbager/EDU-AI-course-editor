@@ -23,6 +23,15 @@ const chips = (page: Page) => panel(page).getByRole('list', { name: 'Podklady' }
 const picker = (page: Page) => panel(page).locator('input[type="file"]');
 const create = (page: Page) => page.getByRole('button', { name: 'Vytvořit vybrané', exact: true });
 
+/** The files are read and stored; a chip alone is there while its file is still being read. */
+async function allRead(page: Page, count: number) {
+	const remove = chips(page).getByRole('button', {
+		name: /^Odebrat podklad:/,
+		includeHidden: true
+	});
+	await expect(remove).toHaveCount(count);
+}
+
 test.beforeEach(async ({ page }) => {
 	await openEditor(page);
 	await aiTab(page).click();
@@ -103,7 +112,7 @@ test('a proposal made from materials shows where each card comes from, and the c
 		await route.continue();
 	});
 	await picker(page).setInputFiles([docx, png]);
-	await expect(chips(page).getByRole('listitem')).toHaveCount(2);
+	await allRead(page, 2);
 
 	await box(page).fill('Kurz podle podkladů');
 	await page.getByRole('button', { name: 'Odeslat', exact: true }).click();
@@ -156,7 +165,7 @@ test('the materials belong to the course: they are there after a reload, and × 
 	page
 }) => {
 	await picker(page).setInputFiles([docx, png]);
-	await expect(chips(page).getByRole('listitem')).toHaveCount(2);
+	await allRead(page, 2);
 
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-hydrated', 'true');
@@ -165,8 +174,12 @@ test('the materials belong to the course: they are there after a reload, and × 
 	await expect(chips(page)).toContainText('page');
 
 	await chips(page).getByRole('listitem').filter({ hasText: 'page' }).hover();
+	const deleted = page.waitForResponse(
+		(r) => r.request().method() === 'DELETE' && r.url().includes('/materials/')
+	);
 	await page.getByRole('button', { name: 'Odebrat podklad: page.png' }).click();
 	await expect(chips(page).getByRole('listitem')).toHaveCount(1);
+	await deleted;
 
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-hydrated', 'true');
