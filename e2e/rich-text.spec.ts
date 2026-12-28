@@ -421,6 +421,26 @@ test('a text the visual editor cannot hold opens as text, and is not rewritten',
 	await expect(source).toHaveText(legacy);
 });
 
+test('a bold sentence with an italic word opens formatted, and typing keeps it so', async ({
+	page
+}) => {
+	const doc = course();
+	doc.blocks[0].steps[0].content = '**V obou je slovo *ráno* stejným druhem.**';
+	await page.setInputFiles('input[type=file]', {
+		name: 'nested.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(doc))
+	});
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.locator('.tree-card').first().click();
+	await expect(text(page).locator('strong em, em strong')).toHaveText('ráno');
+	await expect(page.locator('[data-source]')).toHaveCount(0);
+	await text(page).click();
+	await page.keyboard.press('Control+End');
+	await page.keyboard.type(' Ano?');
+	expect(await markdownOf(page)).toBe('**V obou je slovo *ráno* stejným druhem. Ano?**');
+});
+
 test('Ctrl+Z in the text undoes the course, not just the field', async ({ page }) => {
 	await text(page).click();
 	await page.keyboard.type('Ahoj');

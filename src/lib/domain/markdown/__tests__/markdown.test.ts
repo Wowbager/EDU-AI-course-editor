@@ -12,7 +12,8 @@ import {
 	parseMarkdown,
 	serializeMarkdown,
 	plainLineStarts,
-	type DocNode
+	type DocNode,
+	type Mark
 } from '../index';
 import { doc, hardBreak, paragraph, text } from '../doc';
 
@@ -100,6 +101,16 @@ describe('writing Markdown the app shows the same way', () => {
 		['image', '![Kruh](https://example.com/kruh.png)'],
 		['code', 'Napiš `x * y` *teď*'],
 		['strike', '~~špatně~~ *dobře*'],
+		['italic inside bold', '**V obou je slovo *ráno* stejným druhem.**'],
+		['italic at the start of bold', '***Ráno* je slovo**'],
+		['italic at the end of bold', '**Které slovo je *ráno***'],
+		['bold inside italic', '*V obou je **ráno** stejným*'],
+		['bold at the start of italic', '***ráno** stejným*'],
+		['two italics inside bold', '**slovo *ráno* a *večer* stejným**'],
+		['three deep', '**a ~~b *c* d~~ e**'],
+		['a formula inside bold', '**Kolik je $x^2$ dnes?**'],
+		['code inside bold', '**Napiš `x` teď**'],
+		['formatting inside a link', '[viz *tento **velký** web*](https://a.cz)'],
 		['intraword underscore', 'proměnná a_b je *x*'],
 		['escaped star', 'a \\* b je *x*']
 	];
@@ -184,6 +195,78 @@ describe('writing Markdown the app shows the same way', () => {
 		).toBe('a **tučně** b');
 	});
 
+	it('keeps a space bold only where bold goes on around it', () => {
+		const bold: Mark[] = [{ type: 'bold' }];
+		const both: Mark[] = [{ type: 'bold' }, { type: 'italic' }];
+		const link: Mark = { type: 'link', attrs: { href: 'https://a.cz' } };
+		const write = (...content: DocNode[]) => serializeMarkdown(p(...content), SNIFFED);
+		expect(write(text('a ', bold), text(' ', both), text('b'))).toBe('**a**  b');
+		expect(write(text('a ', bold), text(' '), text('b', bold))).toBe('**a**  **b**');
+		expect(write(text('a ', bold), hardBreak(), text('b', both))).toBe('**a** \n***b***');
+		expect(write(text('a ', bold), text('b', [...bold, link]))).toBe('**a** [**b**](https://a.cz)');
+		const empty = { type: 'math', attrs: { latex: '', display: false }, marks: bold };
+		expect(write(text('a ', bold), empty, text('b'))).toBe('**a** b');
+	});
+
+	it('writes runs apart where marked cannot read them nested', () => {
+		// fast-check: read as `**a ~~b *c*~~**`, the outer stars came back as text.
+		const bold: Mark = { type: 'bold' };
+		const strike: Mark = { type: 'strike' };
+		const typed = p(
+			text('a ', [bold]),
+			text('b ', [bold, strike]),
+			text('c', [bold, strike, { type: 'italic' }])
+		);
+		const md = serializeMarkdown(typed, SNIFFED);
+		expect(md).toBe('**a** **~~b~~** ***~~c~~***');
+	});
+
+	it('keeps formatting that changes inside a word as it was written before nesting', () => {
+		const strike: Mark = { type: 'strike' };
+		const italic: Mark = { type: 'italic' };
+		const bold: Mark = { type: 'bold' };
+		expect(
+			serializeMarkdown(p(text('.', [italic, strike]), text('ráno', [strike])), ALWAYS_MARKDOWN)
+		).toBe('*~~.~~*~~ráno~~');
+		expect(
+			serializeMarkdown(
+				p(text('ráno', [bold, italic]), text('ráno.', [italic]), text(', x', [bold, italic])),
+				ALWAYS_MARKDOWN
+			)
+		).toBe('***ráno****ráno.**, x***');
+	});
+
+	it('nests beside a line break in bold and an address that is rewritten', () => {
+		const bold: Mark = { type: 'bold' };
+		const sentence = [
+			text('a ', [bold]),
+			text('b', [bold, { type: 'italic' }]),
+			text(' c', [bold])
+		];
+		expect(
+			serializeMarkdown(
+				p(...sentence, { ...hardBreak(), marks: [bold] }, text('d', [bold])),
+				SNIFFED
+			)
+		).toBe('**a *b* c**\n**d**');
+		const link: Mark = { type: 'link', attrs: { href: 'https://a.cz/x_(y)' } };
+		expect(serializeMarkdown(p(...sentence, text(' '), text('web', [link])), SNIFFED)).toBe(
+			'**a *b* c** [web](https://a.cz/x_%28y%29)'
+		);
+	});
+
+	it('writes formatting that overlaps without nesting so that every word keeps its own', () => {
+		const md = serializeMarkdown(
+			p(
+				text('a ', [{ type: 'bold' }]),
+				text('b', [{ type: 'bold' }, { type: 'italic' }]),
+				text(' c', [{ type: 'italic' }])
+			),
+			SNIFFED
+		);
+		expect(md).toBe('**a *b*** *c*');
+	});
+
 	it('escapes a literal dollar so it is not read as math', () => {
 		const md = serializeMarkdown(p(text('Stojí $5 a $7')), SNIFFED);
 		expect(parse(md)).toEqual(p(text('Stojí $5 a $7')));
@@ -197,6 +280,10 @@ describe('writing Markdown the app shows the same way', () => {
 });
 
 describe('canEditVisually', () => {
+	/** Reported from a course: one italic word in a bold sentence opened the step as source. */
+	const NESTED =
+		'Porovnej slovo *ráno* ve dvou větách:\n\n- *Ráno bylo chladné.*\n- *Ráno vstávám brzy.*\n\n**V obou větách je slovo *ráno* stejným slovním druhem.**';
+
 	it.each([
 		['legacy HTML', "<div style='x'><p>a</p></div>", SNIFFED],
 		['HTML inside Markdown', '**a** <b>b</b>', SNIFFED],
@@ -210,9 +297,12 @@ describe('canEditVisually', () => {
 		expect(canEditVisually(md, dialect)).toBe(false);
 	});
 
-	it.each(['', 'Prostý text', '**a**\nb', '$x$ je *y*', '* a\n* b'])('opens %j visually', (md) => {
-		expect(canEditVisually(md, SNIFFED)).toBe(true);
-	});
+	it.each(['', 'Prostý text', '**a**\nb', '$x$ je *y*', '* a\n* b', NESTED])(
+		'opens %j visually',
+		(md) => {
+			expect(canEditVisually(md, SNIFFED)).toBe(true);
+		}
+	);
 });
 
 describe('a plain text that starts like a list (OPEN-PROBLEMS #55)', () => {

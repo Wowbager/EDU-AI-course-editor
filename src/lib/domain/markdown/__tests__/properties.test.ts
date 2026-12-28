@@ -256,6 +256,141 @@ describe('what the visual editor writes reads back as the same document', () => 
 	});
 });
 
+/**
+ * A sentence formatted the way the toolbar does it: each mark covers a range of words,
+ * the spaces between them included. The lines above always put an unformatted space
+ * between two runs, so nesting is tested here.
+ */
+const formatted = fc
+	.record({
+		words: fc.array(
+			fc.oneof(
+				{ weight: 4, arbitrary: word.map((value): DocNode => ({ type: 'text', text: value })) },
+				{
+					weight: 1,
+					arbitrary: fc
+						.tuple(word, fc.constantFrom(',', '.', '?', '!'))
+						.map(([value, end]): DocNode => ({ type: 'text', text: value + end }))
+				},
+				{
+					weight: 1,
+					arbitrary: word.map((value): DocNode => ({
+						type: 'text',
+						text: value,
+						marks: [{ type: 'code' }]
+					}))
+				},
+				{
+					weight: 1,
+					arbitrary: word.map((value): DocNode => ({
+						type: 'math',
+						attrs: { latex: value, display: false }
+					}))
+				}
+			),
+			{ minLength: 1, maxLength: 7 }
+		),
+		ranges: fc.array(
+			fc.record({
+				type: fc.constantFrom('bold' as const, 'italic' as const, 'strike' as const),
+				from: fc.nat(6),
+				length: fc.integer({ min: 1, max: 7 })
+			}),
+			{ maxLength: 4 }
+		)
+	})
+	.map(({ words, ranges }) => {
+		const marksAt = (i: number): Mark[] =>
+			(['bold', 'italic', 'strike'] as const)
+				.filter((type) =>
+					ranges.some((r) => r.type === type && r.from <= i && i < r.from + r.length)
+				)
+				.map((type) => ({ type }));
+		const content: DocNode[] = [];
+		words.forEach((node, i) => {
+			const marks = marksAt(i);
+			if (i > 0) {
+				const before = marksAt(i - 1);
+				const shared = marks.filter((m) => before.some((b) => b.type === m.type));
+				pushInline(content, { type: 'text', text: ' ', ...(shared.length && { marks: shared }) });
+			}
+			const all = [...marks, ...(node.marks ?? [])];
+			pushInline(content, all.length ? { ...node, marks: all } : node);
+		});
+		// Where each mark starts and ends: Markdown holds only marks that nest.
+		const spans = (['bold', 'italic', 'strike'] as const).flatMap((type) => {
+			const on = words.map((_, i) => marksAt(i).some((m) => m.type === type));
+			const found: [number, number][] = [];
+			on.forEach((is, i) => {
+				if (is && !on[i - 1]) found.push([i, i]);
+				else if (is) found[found.length - 1][1] = i;
+			});
+			return found;
+		});
+		const nested = spans.every(([a, b]) =>
+			spans.every(([c, d]) => b < c || d < a || (a <= c && d <= b) || (c <= a && b <= d))
+		);
+		// marked reads `***a* b *c***` as one run with stars in it, so it is written apart.
+		const starsAtBothEnds = spans.some(([a, b]) => {
+			const inside = spans.filter(([c, d]) => a <= c && d <= b && d - c < b - a);
+			return inside.some(([c]) => c === a) && inside.some(([, d]) => d === b);
+		});
+		return { input: doc([paragraph(content)]), nested: nested && !starsAtBothEnds };
+	});
+
+/** The same text with formatting taken off its spaces, where it cannot be seen. */
+const bareSpaces = (root: DocNode): DocNode => {
+	const content: DocNode[] = [];
+	for (const node of root.content?.[0].content ?? []) {
+		if (node.type !== 'text' || node.marks?.some((m) => m.type === 'code')) {
+			content.push(node);
+			continue;
+		}
+		for (const part of node.text!.split(/( +)/))
+			pushInline(
+				content,
+				/^ *$/.test(part) ? { type: 'text', text: part } : { ...node, text: part }
+			);
+	}
+	return doc([paragraph(content)]);
+};
+
+/** How many of bold, italic and strike a line uses. */
+const marksIn = (root: DocNode) =>
+	new Set(
+		(root.content?.[0].content ?? []).flatMap((n) =>
+			(n.marks ?? []).map((m) => m.type).filter((type) => type !== 'code')
+		)
+	).size;
+
+describe('formatting inside formatting', () => {
+	it('two marks, one inside the other, read back as the same document', () => {
+		fc.assert(
+			fc.property(formatted, ({ input, nested }) => {
+				fc.pre(nested && marksIn(input) <= 2);
+				const { markdown, read } = roundTrip(input, ALWAYS_MARKDOWN);
+				expect(read.unsupported, markdown).toEqual([]);
+				expect(sameDoc(read.doc, input), `${markdown}\n${JSON.stringify(read.doc)}`).toBe(true);
+			}),
+			{ numRuns: 2000 }
+		);
+	});
+
+	it('any marks, overlapping too, keep every word as it was, and the text is then stable', () => {
+		fc.assert(
+			fc.property(formatted, ({ input }) => {
+				const { markdown, read } = roundTrip(input, ALWAYS_MARKDOWN);
+				expect(read.unsupported, markdown).toEqual([]);
+				expect(sameDoc(bareSpaces(read.doc), bareSpaces(input)), markdown).toBe(true);
+				expect(sameDoc(roundTrip(read.doc, ALWAYS_MARKDOWN).read.doc, read.doc), markdown).toBe(
+					true
+				);
+			}),
+			{ numRuns: 2000 }
+		);
+	});
+});
+
 describe('a written text is stable', () => {
 	it('reading and writing it again changes nothing', () => {
 		fc.assert(
