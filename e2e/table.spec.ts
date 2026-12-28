@@ -110,26 +110,39 @@ test('a dash typed for an empty value stays in its cell', async ({ page }) => {
 	await expect(text(page).locator('hr')).toHaveCount(1);
 });
 
-test('paragraphs dropped into a cell become one line there', async ({ page }) => {
-	await insertTable(page);
-	await cells(page)
-		.nth(2)
-		.evaluate((cell) => {
-			const transfer = new DataTransfer();
-			transfer.setData('text/html', '<p>X</p><p>Y</p>');
-			const box = cell.getBoundingClientRect();
-			cell.dispatchEvent(
-				new DragEvent('drop', {
-					dataTransfer: transfer,
-					clientX: box.x + box.width / 2,
-					clientY: box.y + box.height / 2,
-					bubbles: true,
-					cancelable: true
-				})
-			);
-		});
+test('paragraphs dropped anywhere in a cell become one line there', async ({ page }) => {
+	const drop = (at: 'middle' | 'start' | 'end') =>
+		cells(page)
+			.nth(3)
+			.evaluate((cell, at) => {
+				const transfer = new DataTransfer();
+				transfer.setData('text/html', '<p>X</p><p>Y</p>');
+				const box = cell.getBoundingClientRect();
+				const part = { start: 2, middle: 0, end: -2 }[at];
+				const along = (from: number, size: number) =>
+					part === 0 ? from + size / 2 : part > 0 ? from + part : from + size + part;
+				cell.dispatchEvent(
+					new DragEvent('drop', {
+						dataTransfer: transfer,
+						clientX: along(box.x, box.width),
+						clientY: along(box.y, box.height),
+						bubbles: true,
+						cancelable: true
+					})
+				);
+			}, at);
+	await pasteTable(page, 'ab', 'cd', 'ef');
+	await cells(page).first().click();
+	// The edges are the cell's padding, beside its text.
+	await drop('start');
+	await expect.poll(() => shown(page)).toEqual(['ab', 'cX Yd', 'ef']);
+	// What was dropped is selected: typing replaces it.
+	await page.keyboard.type('1');
+	await expect.poll(() => shown(page)).toEqual(['ab', 'c1d', 'ef']);
+	await drop('end');
+	await expect.poll(() => shown(page)).toEqual(['ab', 'c1dX Y', 'ef']);
+	await drop('middle');
 	await expect(cells(page)).toHaveCount(6);
-	await expect(cells(page).nth(2)).toHaveText('X Y');
 });
 
 test('a pasted table keeps its columns where cells were merged or held a list', async ({
@@ -275,4 +288,25 @@ test('dragging a handle moves the row or the column; Escape puts it back', async
 	expect(await markdownOf(page)).toBe(
 		'| e | d | f |\n| --- | --- | --- |\n| h | g | i |\n| b | a | c |'
 	);
+});
+
+test('an undo while a row is carried ends the drag', async ({ page }) => {
+	await pasteTable(page, 'ab', 'cd', 'ef');
+	// Leaving the field ends the undo step of the paste.
+	await page.getByRole('heading', { level: 1 }).click();
+	await cells(page).first().click();
+	await page.keyboard.press('End');
+	await page.keyboard.type('X');
+	const handle = (await button(page, 'Řádek 1').boundingBox())!;
+	const x = handle.x + handle.width / 2;
+	const y = handle.y + handle.height / 2;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y + 30);
+	await expect(text(page).locator('.carried')).toHaveCount(2);
+	await page.keyboard.press('Control+z');
+	await page.mouse.move(x, y + 60);
+	await expect(text(page).locator('.carried')).toHaveCount(0);
+	await page.mouse.up();
+	await expect.poll(() => shown(page)).toEqual(['ab', 'cd', 'ef']);
 });

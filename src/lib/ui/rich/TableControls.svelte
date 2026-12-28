@@ -108,6 +108,13 @@
 
 	function measure() {
 		if (drag) return;
+		place();
+		// A handle scrolled out of sight takes its open menu with it.
+		if (!places?.row) rowMenu = false;
+		if (!places?.column) columnMenu = false;
+	}
+
+	function place() {
 		spot = pointed ?? spotOfCaret();
 		const table = spot && tableDom(spot.pos);
 		const content = host.querySelector('.rich-content');
@@ -126,7 +133,7 @@
 		const right = Math.min(box.right, sideways.right);
 		const top = Math.max(box.top, seen.top);
 		const bottom = Math.min(box.bottom, seen.bottom);
-		const place = (x: number, y: number, width: number, height: number): Box => ({
+		const boxAt = (x: number, y: number, width: number, height: number): Box => ({
 			left: x - origin.left,
 			top: y - origin.top,
 			width,
@@ -140,13 +147,13 @@
 		const lastRow = table.rows[table.rows.length - 1].getBoundingClientRect().height;
 		places = {
 			rows: table.rows.length,
-			wholeRow: place(
+			wholeRow: boxAt(
 				left,
 				Math.max(r.top, top),
 				Math.max(right - left, 0),
 				Math.max(Math.min(r.bottom, bottom) - Math.max(r.top, top), 0)
 			),
-			wholeColumn: place(
+			wholeColumn: boxAt(
 				Math.max(c.left, left),
 				top,
 				Math.max(Math.min(c.right, right) - Math.max(c.left, left), 0),
@@ -155,19 +162,19 @@
 			columns: table.rows[0].cells.length,
 			row:
 				shown && rowMiddle >= top && rowMiddle <= bottom
-					? place(left - 8, rowMiddle - 12, HANDLE, 24)
+					? boxAt(left - 8, rowMiddle - 12, HANDLE, 24)
 					: null,
 			column:
 				shown && columnMiddle >= left && columnMiddle <= right
-					? place(columnMiddle - 12, top - 10, 24, HANDLE)
+					? boxAt(columnMiddle - 12, top - 10, 24, HANDLE)
 					: null,
 			// A table as wide as the field, or cut off at the bottom, has the + on its edge.
 			addColumn: shown
-				? place(Math.min(right + 2, origin.right - EDGE - 1), top, EDGE, bottom - top)
+				? boxAt(Math.min(right + 2, origin.right - EDGE - 1), top, EDGE, bottom - top)
 				: null,
 			addRow:
 				shown && box.bottom - lastRow / 2 <= seen.bottom
-					? place(left, Math.min(box.bottom + 1, seen.bottom - EDGE), right - left, EDGE)
+					? boxAt(left, Math.min(box.bottom + 1, seen.bottom - EDGE), right - left, EDGE)
 					: null
 		};
 	}

@@ -273,16 +273,20 @@ export function dropIntoCell(
 	line: () => Slice
 ): boolean {
 	const $pos = view.state.doc.resolve(pos);
-	let inCell = false;
-	for (let depth = $pos.depth; depth > 0; depth--)
-		inCell ||= /cell/.test($pos.node(depth).type.spec.tableRole ?? '');
+	let depth = $pos.depth;
+	while (depth > 0 && !/cell/.test($pos.node(depth).type.spec.tableRole ?? '')) depth--;
 	// A single formula or picture is already one line.
-	if (!inCell || slice.size === 0 || slice.content.firstChild?.isInline || holdsCells(slice))
+	if (depth === 0 || slice.size === 0 || slice.content.firstChild?.isInline || holdsCells(slice))
 		return false;
+	// In a cell's padding the place is beside its text, where a drop would split the table.
+	const inText = Math.min(Math.max(pos, $pos.start(depth) + 1), $pos.end(depth) - 1);
 	const tr = view.state.tr;
 	if (moved) tr.deleteSelection();
-	const at = tr.mapping.map(pos);
+	const at = tr.mapping.map(inText);
+	const size = tr.doc.content.size;
 	tr.replace(at, at, line());
+	// What was dropped is selected, as after any other drop.
+	tr.setSelection(TextSelection.create(tr.doc, at, at + tr.doc.content.size - size));
 	view.focus();
 	view.dispatch(tr.setMeta('uiEvent', 'drop'));
 	return true;
