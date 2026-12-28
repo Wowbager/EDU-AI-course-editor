@@ -171,6 +171,17 @@ describe('ImageFiles', () => {
 			expect((await store.list(FAKE_OWNER)).items).toHaveLength(2);
 		});
 
+		it('a restored image is in the gallery again and outlives the trash', async () => {
+			const meta = await store.upload(FAKE_OWNER, PNG_1PX, 'back.png', 'image/png');
+			await store.delete(FAKE_OWNER, meta.id);
+			expect(await store.restore(FAKE_OWNER, meta.id)).toBe(true);
+			expect(await store.restore(FAKE_OWNER, meta.id)).toBe(false);
+			expect((await store.list(FAKE_OWNER)).items).toEqual([meta]);
+			later(TRASH_DAYS + 1);
+			await store.upload(FAKE_OWNER, PNG_1PX, 'a.png', 'image/png');
+			expect(await store.picture(meta.id)).not.toBeNull();
+		});
+
 		it('keeps the file for as long as a saved version shows it', async () => {
 			const versioned = new ImageFiles(dir, async () => true);
 			const meta = await versioned.upload(FAKE_OWNER, PNG_1PX, 'used.png', 'image/png');

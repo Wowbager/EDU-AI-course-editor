@@ -41,7 +41,10 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
 	if (!key) throw new ImageRequestError('failed');
 	let response: Response;
 	try {
-		response = await fetch(path, { ...init, headers: { 'x-editor-workspace': key } });
+		response = await fetch(path, {
+			...init,
+			headers: { ...init.headers, 'x-editor-workspace': key }
+		});
 	} catch (e) {
 		// A cancelled upload is the caller's own doing; it tells by the signal.
 		if (e instanceof DOMException && e.name === 'AbortError') throw e;
@@ -81,6 +84,14 @@ export async function uploadImage(file: File, signal?: AbortSignal): Promise<Ima
 export async function listImages(): Promise<ImageGallery> {
 	const response = await call('/images/gallery');
 	return (await response.json()) as ImageGallery;
+}
+
+/** Undoes `deleteImage`, while the server still has the file. */
+export async function restoreImage(id: string): Promise<void> {
+	await call(`/images/gallery/${encodeURIComponent(id)}`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' }
+	});
 }
 
 export async function deleteImage(id: string): Promise<void> {

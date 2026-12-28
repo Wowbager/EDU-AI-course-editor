@@ -4,6 +4,8 @@
  * Takes an image out of the owner's gallery; its file goes later (`TRASH_DAYS`).
  * Requires `x-editor-workspace` header (owner identification).
  *
+ * POST puts a deleted one back, for „Vrátit“ in the course it was taken out of.
+ *
  * With `?unless=saved` a picture a saved version of the owner's courses shows is kept
  * (answered `{ ok: true, kept: true }`): what a material's removal asks, not the teacher.
  */
@@ -26,6 +28,17 @@ export const DELETE: RequestHandler = async ({ params, request, url }) => {
 		if (!deleted) {
 			error(404, 'Obrázek nebyl nalezen.');
 		}
+		return json({ ok: true });
+	} catch (e) {
+		if (e instanceof ImageError) error(e.status, e.message);
+		throw e;
+	}
+};
+
+export const POST: RequestHandler = async ({ params, request }) => {
+	const owner = ownerOf(request);
+	try {
+		if (!(await imageFiles().restore(owner, params.id))) error(404, 'Obrázek nebyl nalezen.');
 		return json({ ok: true });
 	} catch (e) {
 		if (e instanceof ImageError) error(e.status, e.message);
