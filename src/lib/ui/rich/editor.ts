@@ -106,6 +106,9 @@ export function createRichEditor(options: RichEditorOptions) {
 				class: 'rich-content',
 				'data-rich': dialect.inline ? 'inline' : 'block'
 			},
+			// Room below and beside the caret for a table's +, when it scrolls into sight.
+			scrollMargin: { top: 5, left: 5, bottom: 24, right: 24 },
+			scrollThreshold: { top: 0, left: 0, bottom: 24, right: 24 },
 			transformPastedHTML: cleanPastedHtml,
 			clipboardTextParser: (text, $context, plain) => textToSlice(editor, text, plain, dialect),
 			clipboardTextSerializer: (slice) => {

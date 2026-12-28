@@ -30,7 +30,7 @@ export interface DragState {
 	to: number;
 	/** How far the pointer has moved the carried row from where it started, in px. */
 	offset: number;
-	/** The carried row's height plus the gap, which is how far the others slide. */
+	/** The carried row's height (a column's width) plus the gap, which is how far the others slide. */
 	step: number;
 	/** The press has moved far enough to be a drag rather than a click. */
 	moved: boolean;
@@ -57,21 +57,27 @@ export function startReorder(
 	update: (state: DragState | null) => void,
 	drop: (from: number, to: number) => void,
 	/** The first place the row may go: 1 keeps it below a list's first row (a lesson's head). */
-	min = 0
+	min = 0,
+	/** Rows of a list go up and down; a table's columns go sideways. */
+	axis: 'x' | 'y' = 'y'
 ): void {
 	if (event.button !== 0 || rows[from] === undefined) return;
 	event.preventDefault();
-	const rects = rows.map((r) => r.getBoundingClientRect());
-	const middles = rects.map((r) => r.top + r.height / 2);
+	const along = (e: PointerEvent) => (axis === 'y' ? e.clientY : e.clientX);
+	const rects = rows.map((row) => {
+		const r = row.getBoundingClientRect();
+		return axis === 'y' ? { top: r.top, bottom: r.bottom } : { top: r.left, bottom: r.right };
+	});
+	const middles = rects.map((r) => (r.top + r.bottom) / 2);
 	const gap = rowGap(rects);
-	const step = rects[from].height + gap;
-	const startY = event.clientY;
+	const step = rects[from].bottom - rects[from].top + gap;
+	const start = along(event);
 	let state: DragState = { from, to: from, offset: 0, step, moved: false };
 
 	const move = (e: PointerEvent) => {
 		if (e.pointerId !== event.pointerId) return;
 		if (e.buttons === 0) return end(false);
-		const offset = e.clientY - startY;
+		const offset = along(e) - start;
 		state = {
 			...state,
 			offset,

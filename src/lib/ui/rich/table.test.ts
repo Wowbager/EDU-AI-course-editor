@@ -2,7 +2,14 @@ import { getSchema } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
-import { enterInTable, shapeTables, tableExtensions } from './table';
+import {
+	deleteLine,
+	enterInTable,
+	insertLine,
+	moveLine,
+	shapeTables,
+	tableExtensions
+} from './table';
 
 const schema = getSchema([StarterKit, ...tableExtensions]);
 
@@ -78,5 +85,51 @@ describe('Enter in a table', () => {
 	it('is left alone outside a table', () => {
 		const doc = schema.nodeFromJSON({ type: 'doc', content: [{ type: 'paragraph' }] });
 		expect(enterInTable(EditorState.create({ doc }))).toBe(false);
+	});
+});
+
+describe('rows and columns', () => {
+	const rows = (state: EditorState) => {
+		const out: string[] = [];
+		state.doc.child(0).forEach((row) => {
+			const cells: string[] = [];
+			row.forEach((cell) => void cells.push(cell.textContent));
+			out.push(cells.join('|'));
+		});
+		return out;
+	};
+	const state = tableState(['a|b|c', 'd|e|f', 'g|h|i']);
+
+	it('are added where asked, with the caret in the new one', () => {
+		const row = state.apply(insertLine(state, 0, 'row', 0));
+		expect(rows(row)).toEqual(['||', 'a|b|c', 'd|e|f', 'g|h|i']);
+		expect(row.selection.$from.index(1)).toBe(0);
+		const column = state.apply(insertLine(state, 0, 'column', 3));
+		expect(rows(column)).toEqual(['a|b|c|', 'd|e|f|', 'g|h|i|']);
+		expect(column.selection.$from.index(2)).toBe(3);
+	});
+
+	it('are deleted, and the caret stays in the table', () => {
+		const row = state.apply(deleteLine(state, 0, 'row', 2));
+		expect(rows(row)).toEqual(['a|b|c', 'd|e|f']);
+		expect(row.selection.$from.index(1)).toBe(1);
+		expect(rows(state.apply(deleteLine(state, 0, 'column', 0)))).toEqual(['b|c', 'e|f', 'h|i']);
+	});
+
+	it('take the table with them when the last one goes', () => {
+		const one = tableState(['a|b'], 0, [{ type: 'paragraph' }]);
+		expect(one.apply(deleteLine(one, 0, 'row', 0)).doc.child(0).type.name).toBe('paragraph');
+		// A table that is all there is leaves an empty text behind.
+		const only = tableState(['a']);
+		expect(only.apply(deleteLine(only, 0, 'column', 0)).doc.textContent).toBe('');
+	});
+
+	it('move both ways, one place or more', () => {
+		const move = (axis: 'row' | 'column', from: number, to: number) =>
+			rows(state.apply(moveLine(state, 0, axis, from, to)!));
+		expect(move('row', 0, 1)).toEqual(['d|e|f', 'a|b|c', 'g|h|i']);
+		expect(move('row', 2, 0)).toEqual(['g|h|i', 'a|b|c', 'd|e|f']);
+		expect(move('column', 0, 2)).toEqual(['b|c|a', 'e|f|d', 'h|i|g']);
+		expect(move('column', 2, 1)).toEqual(['a|c|b', 'd|f|e', 'g|i|h']);
 	});
 });

@@ -3402,6 +3402,26 @@ The owner left the decisions that do not shape what a teacher sees to best pract
 - **The `fsrs.initial_*` names stay.** The format spec, the admin and its courses write them;
   only the app reads `stability` and `difficulty`, so the app is the side to change.
 
+## Round 46 — a table is edited on the table
+
+Asked for in #110: the table's actions were hidden behind the text's ⋯.
+
+**A cell is one line, in the schema.** A Markdown table cannot hold a list or a second
+paragraph, so a cell cannot either, and what is pasted is made to fit where the teacher
+sees it. *Rejected:* letting a cell hold anything and flattening it on save, as before:
+the screen and the saved text said different things.
+
+**The controls lie over the text, not in it** (`TableControls.svelte`). A handle on the
+row and the column at hand (click for actions, drag to move), a + along two edges, only
+while the field is being written in. *Rejected:* widgets inside the editor's own DOM, which
+the caret and a copy would run into; a second toolbar, which is not where the row is.
+
+**Enter in the last row leaves the table**, since a text that ends with a table had no
+way out of it. Tab there adds a row.
+
+**The table button is off inside a table**, with the heading, list and quote: none of
+them fits in a cell. The first row is always the heading; Markdown has no other table.
+
 ## Still open
 
 Blockers and questions, in the order they will bite. Defects a teacher can hit today
