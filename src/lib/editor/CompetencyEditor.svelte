@@ -15,7 +15,7 @@
 	import { countOf, focusAdded, focusAfterDelete } from '$lib/ui/focus-after';
 	import Chip from '$lib/ui/Chip.svelte';
 	import Button from '$lib/ui/Button.svelte';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import { setField } from '$lib/domain/commands';
 
 	interface Props {
@@ -24,6 +24,7 @@
 	let { block }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const entries = $derived(Object.entries(block.learning?.competencies ?? {}));
 	const total = $derived(entries.reduce((sum, [, weight]) => sum + weight, 0));
 
@@ -91,7 +92,7 @@
 		delete next[key];
 		const before = countOf(section, ITEMS);
 		const index = Object.keys(block.learning?.competencies ?? {}).indexOf(key);
-		withUndoNotice(store, 'Výstup odebrán.', () => write(next), {
+		withUndoNotice(store, notices, 'Výstup odebrán.', () => write(next), {
 			lessonId: store.selection?.lessonId,
 			blockId: block.block_id
 		});

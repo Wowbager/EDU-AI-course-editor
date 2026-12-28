@@ -4,7 +4,7 @@ import { ai } from './ai.svelte';
 import { materials } from './materials.svelte';
 import { sectionsOf } from '$lib/domain/materials';
 import { SOURCE_REFS_KEY } from '$lib/domain/authoring';
-import { notices } from './notice.svelte';
+import { pageNotices } from './notice.svelte';
 import { addBlock, addLesson } from '$lib/domain/commands';
 import { emptyCourse } from '$lib/domain/document';
 import { ORIGIN_KEY, type GeneratedCard } from '$lib/domain/authoring';
@@ -92,7 +92,7 @@ const question = (n: number) =>
 afterEach(() => {
 	vi.unstubAllGlobals();
 	ai.available = false;
-	notices.dismiss();
+	pageNotices.dismiss();
 });
 
 describe('writing a card with AI', () => {
@@ -120,7 +120,7 @@ describe('writing a card with AI', () => {
 		await ai.write(store, blockId, lessonId);
 
 		expect(store.undoStack.length).toBe(undoBefore + 1);
-		expect(notices.current?.text).toBe('Dopsáno: 4 kroky, 3 otázky.');
+		expect(pageNotices.current?.text).toBe('Dopsáno: 4 kroky, 3 otázky.');
 		const sent = sentCard(fetcher);
 		expect(sent.schema).toBe('eduai.lesson-request/1');
 		expect(sent.cards).toHaveLength(1);
@@ -180,7 +180,7 @@ describe('writing a card with AI', () => {
 		await ai.write(store, blockId, lessonId);
 		expect(fetcher).toHaveBeenCalledTimes(1);
 		expect(store.doc.blocks.find((b) => b.block_id === blockId)!.steps[1].hint).toBe('nová');
-		expect(notices.current?.text).toBe('Dopsáno: 1 krok, 1 otázka.');
+		expect(pageNotices.current?.text).toBe('Dopsáno: 1 krok, 1 otázka.');
 	});
 
 	it('writes a card with its sections in full and the others by what fits, from the course\u2019s materials', async () => {
@@ -256,7 +256,7 @@ describe('writing a card with AI', () => {
 		);
 		const result = await ai.write(store, blockId, lessonId);
 		expect(result).toEqual({ status: 'problem', problem: 'failed' });
-		expect(notices.current?.text).toBe('Kartu se nepodařilo dopsat. Zkus to znovu.');
+		expect(pageNotices.current?.text).toBe('Kartu se nepodařilo dopsat. Zkus to znovu.');
 		expect(store.doc.blocks.find((b) => b.block_id === blockId)!.steps).toHaveLength(1);
 		expect(ai.writing.has(blockId)).toBe(false);
 	});
@@ -280,7 +280,7 @@ describe('writing a card with AI', () => {
 				status: 'problem',
 				problem: 'budget'
 			});
-			expect(notices.current?.text).toBe(
+			expect(pageNotices.current?.text).toBe(
 				'Dnešní příděl pro AI je vyčerpaný. Zítra to půjde znovu.'
 			);
 
@@ -290,7 +290,7 @@ describe('writing a card with AI', () => {
 				problem: 'rate',
 				retryAfter: 12
 			});
-			expect(notices.current?.text).toBe('To bylo moc požadavků najednou. Zkus to za chvíli.');
+			expect(pageNotices.current?.text).toBe('To bylo moc požadavků najednou. Zkus to za chvíli.');
 		});
 
 		it('a 503 is AI being busy, or just a failure once AI is gone', async () => {
@@ -298,7 +298,7 @@ describe('writing a card with AI', () => {
 			ai.available = true;
 			vi.stubGlobal('fetch', refuse(503, {}));
 			expect(await ai.write(store, blockId, lessonId)).toMatchObject({ problem: 'busy' });
-			expect(notices.current?.text).toBe('AI je teď přetížená. Zkus to za chvíli.');
+			expect(pageNotices.current?.text).toBe('AI je teď přetížená. Zkus to za chvíli.');
 		});
 
 		it('a quiet write says nothing, and the result carries the problem', async () => {
@@ -307,7 +307,7 @@ describe('writing a card with AI', () => {
 			vi.stubGlobal('fetch', refuse(429, { reason: 'budget' }));
 			const result = await ai.write(store, blockId, lessonId, { quiet: true });
 			expect(result).toMatchObject({ status: 'problem', problem: 'budget' });
-			expect(notices.current).toBeNull();
+			expect(pageNotices.current).toBeNull();
 		});
 
 		it('a lesson stopped by the limits after the request began is the same problem', async () => {

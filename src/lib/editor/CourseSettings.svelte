@@ -8,7 +8,6 @@
 	 * The two exceptions are the course type and its status: both are consequential
 	 * enough to earn a segmented control and a written consequence per option.
 	 */
-	import type { Snippet } from 'svelte';
 	import type { CourseV2, ExportType } from '$lib/domain/schema';
 	import Button from '$lib/ui/Button.svelte';
 	import { VISIBILITY_LABEL, visibilityOf } from '$lib/domain/versions';
@@ -172,8 +171,7 @@
 	/>
 {/snippet}
 
-{#snippet actions(notice: Snippet)}
-	{@render notice()}
+{#snippet actions()}
 	<Button variant="secondary" onclick={onclose}>Hotovo</Button>
 {/snippet}
 

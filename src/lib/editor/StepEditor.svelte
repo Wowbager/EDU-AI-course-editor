@@ -24,7 +24,7 @@
 	import AnswerTable from './AnswerTable.svelte';
 	import FieldGroup from '$lib/ui/FieldGroup.svelte';
 	import CriteriaEditor from './CriteriaEditor.svelte';
-	import { useStepView, useStore } from '$lib/ui/context';
+	import { useStepView, useNotices, useStore } from '$lib/ui/context';
 	import { dragHandle } from 'svelte-dnd-action';
 	import { tick, untrack } from 'svelte';
 	import { refKey } from '$lib/domain/ref';
@@ -94,6 +94,7 @@
 	let { doc, block, step, stepKey, lessonId, position, ongrab, onrepair }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const mode = $derived(store.mode);
 	/** Ids key a student's saved answers, so only the advanced mode ever shows one. */
 	const showIds = $derived(allows('step', 'id', mode));
@@ -416,6 +417,7 @@
 		const ref = { blockId: block.block_id, stepId: step.id };
 		withUndoNotice(
 			store,
+			notices,
 			'Obrázek odebrán.',
 			() => store.apply((d) => removeStepImage(d, ref)),
 			ref
@@ -443,6 +445,7 @@
 		try {
 			withUndoNotice(
 				store,
+				notices,
 				'Krok smazán.',
 				() => store.apply((d) => deleteStep(d, block.block_id, step.id)),
 				{ lessonId: store.selection?.lessonId, blockId: block.block_id, stepId: step.id }

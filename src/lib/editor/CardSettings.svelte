@@ -15,7 +15,6 @@
 	 * `SettingsNav` lists down the left from Metodik up. It renders those tables rather
 	 * than keeping a second opinion about either.
 	 */
-	import type { Snippet } from 'svelte';
 	import type { BlockV2, CourseV2, LessonBlockBinding } from '$lib/domain/schema';
 	import Modal from '$lib/ui/Modal.svelte';
 	import Button from '$lib/ui/Button.svelte';
@@ -180,8 +179,7 @@
 	/>
 {/snippet}
 
-{#snippet actions(notice: Snippet)}
-	{@render notice()}
+{#snippet actions()}
 	<Button variant="secondary" onclick={onclose}>Hotovo</Button>
 {/snippet}
 

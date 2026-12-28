@@ -15,7 +15,7 @@ import {
 	saveCard,
 	type SavedCard
 } from '$lib/domain/backpack';
-import { notices } from './notice.svelte';
+import { pageNotices } from './notice.svelte';
 
 export const BACKPACK_KEY = 'edu-editor:backpack:v1';
 
@@ -43,13 +43,13 @@ export class Backpack {
 	#change(change: (cards: SavedCard[]) => SavedCard[], failed: string): boolean {
 		const next = rewriteBackpack(read(), change);
 		if (next === null) {
-			notices.show({
+			pageNotices.show({
 				text: 'Batoh uložila novější verze editoru. Obnov stránku, ať se nic neztratí.'
 			});
 			return false;
 		}
 		if (!write(next)) {
-			notices.show({ text: failed });
+			pageNotices.show({ text: failed });
 			return false;
 		}
 		this.cards = parseBackpack(next);

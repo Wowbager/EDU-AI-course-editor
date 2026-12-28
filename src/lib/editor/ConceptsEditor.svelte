@@ -16,7 +16,7 @@
 	import type { BlockV2 } from '$lib/domain/schema';
 	import { X } from '@lucide/svelte';
 	import Button from '$lib/ui/Button.svelte';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import { setField } from '$lib/domain/commands';
 	import { countOf, focusAfterDelete } from '$lib/ui/focus-after';
 
@@ -26,6 +26,7 @@
 	let { block }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const concepts = $derived(block.learning?.concepts ?? []);
 
 	const uid = $props.id();
@@ -101,10 +102,16 @@
 		problem = '';
 		const before = countOf(section, TERMS);
 		const index = concepts.indexOf(term);
-		withUndoNotice(store, 'Pojem odebrán.', () => write(concepts.filter((c) => c !== term)), {
-			lessonId: store.selection?.lessonId,
-			blockId: block.block_id
-		});
+		withUndoNotice(
+			store,
+			notices,
+			'Pojem odebrán.',
+			() => write(concepts.filter((c) => c !== term)),
+			{
+				lessonId: store.selection?.lessonId,
+				blockId: block.block_id
+			}
+		);
 		void focusAfterDelete(section, TERMS, index, before, () =>
 			section?.querySelector<HTMLElement>('input[aria-label="Nový pojem"]')
 		);

@@ -15,7 +15,7 @@ import { quickDelete } from '$lib/domain/card-delete';
 import { mergeQuestionCard, splitQuestionCard, togetherChoice } from '$lib/domain/groups';
 import type { BlockV2 } from '$lib/domain/schema';
 import { lessonLabel } from '$lib/domain/naming';
-import { notices } from '$lib/state/notice.svelte';
+import type { Notices } from '$lib/state/notice.svelte';
 
 export interface CardActionHandlers {
 	/** Open the card's settings dialog; the card is already selected. */
@@ -32,7 +32,7 @@ function recorded(store: DocStore, change: () => void): UndoEntry | undefined {
 	return after === before ? undefined : after;
 }
 
-export function cardActions(store: DocStore, handlers: CardActionHandlers) {
+export function cardActions(store: DocStore, notices: Notices, handlers: CardActionHandlers) {
 	return {
 		/** The copy goes right after the card and is selected. */
 		duplicate(blockId: string, lessonId: string | undefined) {

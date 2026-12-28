@@ -31,7 +31,7 @@
 	import { DocStore } from '$lib/state/doc-store.svelte';
 	import { ai } from '$lib/state/ai.svelte';
 	import { aiPanel } from '$lib/state/ai-panel.svelte';
-	import { setStepView, setStore, setVersions } from '$lib/ui/context';
+	import { setNotices, setStepView, setStore, setVersions } from '$lib/ui/context';
 	import { StepView } from '$lib/state/step-view.svelte';
 	import { VersionStore } from '$lib/state/versions/version-store.svelte';
 	import { BrowserBackend } from '$lib/state/versions/browser';
@@ -51,7 +51,7 @@
 	import { importOver, pasteBlock, pasteStep, setField } from '$lib/domain/commands';
 	import { withStarter } from '$lib/domain/starter';
 	import { fromClipboard, toClipboard } from '$lib/domain/clipboard';
-	import { notices } from '$lib/state/notice.svelte';
+	import { pageNotices as notices } from '$lib/state/notice.svelte';
 	import { firstField, focusSelectedCard } from '$lib/ui/focus-after';
 	import { tick } from 'svelte';
 	import { importCourseJson, emptyCourse, ParseError, summariseIssues } from '$lib/domain/document';
@@ -69,6 +69,7 @@
 	const restorePictures = () => void restoreShown(store.source);
 	store.onstep = restorePictures;
 	setStore(store);
+	setNotices(notices);
 	setStepView(new StepView());
 	/**
 	 * The open course's version history (`state/versions/`). Loaded whenever the
@@ -620,7 +621,7 @@
 	 */
 	function oncopy(event: ClipboardEvent) {
 		if (event.defaultPrevented || event.clipboardData === null || card === undefined) return;
-		if (notices.modals > 0) return;
+		if (notices.covered) return;
 		const target = event.target;
 		// A formula field copies its own selection, from inside its shadow root.
 		if (target instanceof Element && target.closest('math-field') !== null) return;
@@ -639,7 +640,7 @@
 	 * else on the clipboard is pasted by the field as before.
 	 */
 	async function onpaste(event: ClipboardEvent) {
-		if (event.defaultPrevented || notices.modals > 0) return;
+		if (event.defaultPrevented || notices.covered) return;
 		const copied = fromClipboard(event.clipboardData?.getData('text/plain') ?? '');
 		if (copied === null) return;
 		event.preventDefault();

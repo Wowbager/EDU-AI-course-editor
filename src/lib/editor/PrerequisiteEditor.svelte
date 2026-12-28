@@ -21,7 +21,7 @@
 	import { withUndoNotice } from './undo-notice';
 	import { parseNumberInput } from '$lib/domain/number-input';
 	import type { BlockV2, CourseV2, PrerequisiteRule } from '$lib/domain/schema';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import Button from '$lib/ui/Button.svelte';
 	import ChoicePicker from '$lib/ui/ChoicePicker.svelte';
 	import type { PickerStep } from '$lib/ui/choice-picker';
@@ -39,6 +39,7 @@
 	let { doc, block }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const rules = $derived(block.learning?.prerequisites ?? []);
 	const tree = $derived(skillTree(store.skillConfig));
 	const advanced = $derived(store.mode === 'advanced');
@@ -95,10 +96,16 @@
 
 	function remove(index: number) {
 		const before = countOf(section, RULES);
-		withUndoNotice(store, 'Předpoklad odebrán.', () => write(rules.filter((_, i) => i !== index)), {
-			lessonId: store.selection?.lessonId,
-			blockId: block.block_id
-		});
+		withUndoNotice(
+			store,
+			notices,
+			'Předpoklad odebrán.',
+			() => write(rules.filter((_, i) => i !== index)),
+			{
+				lessonId: store.selection?.lessonId,
+				blockId: block.block_id
+			}
+		);
 		void focusAfterDelete(section, RULES, index, before, () =>
 			section?.querySelector<HTMLElement>('.add-trigger')
 		);

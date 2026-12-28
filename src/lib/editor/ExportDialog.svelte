@@ -121,7 +121,6 @@
 	</div>
 
 	{#snippet footer()}
-		<div class="spacer"></div>
 		<Button variant="secondary" onclick={onclose}>Zpět k úpravám</Button>
 		{#if !blocked}
 			<Button variant="primary" onclick={download}>
@@ -235,9 +234,5 @@
 
 	.advice[open] summary {
 		margin-bottom: 10px;
-	}
-
-	.spacer {
-		flex: 1;
 	}
 </style>
