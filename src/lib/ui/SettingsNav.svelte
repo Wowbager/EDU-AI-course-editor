@@ -132,7 +132,14 @@
 </script>
 
 {#snippet searchField()}
-	<label class="search">
+	<!-- A press on the icon or the edge keeps the cursor in the field, so it does not fold. -->
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<label
+		class="search"
+		onmousedown={(e) => {
+			if (e.target !== searchInput) e.preventDefault();
+		}}
+	>
 		<Search size={14} aria-hidden="true"></Search>
 		<input
 			type="search"
@@ -381,12 +388,10 @@
 	/* Učitel: one faint word until it is wanted. */
 	.top {
 		display: flex;
+		align-items: center;
 		justify-content: flex-end;
-		margin-bottom: 4px;
-	}
-
-	/* An open field is a row of its own, not pressed against the first field. */
-	.top:has(.search) {
+		/* The height of the open field, so nothing under it moves as it opens and folds. */
+		min-height: 32px;
 		margin-bottom: 12px;
 	}
 

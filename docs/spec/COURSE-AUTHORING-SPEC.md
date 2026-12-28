@@ -248,7 +248,7 @@ separately, they are two blocks.
 | Purpose | Teaching content | Assessment with branching | Drill and practice |
 | Step types | text, image, video, audio | + question | + question |
 | Flow | one step at a time; the student taps Next | all steps visible, the cursor jumps to the next question — text steps are passive context | same as `question` |
-| `go_to` branching | n/a | **honoured** | **ignored** — always linear |
+| `go_to` branching | **honoured** on its questions | **honoured** | **ignored** — always linear |
 | Practice flag lives on | each **step** | the **block** | the **block** |
 | Hints | block and step level | block and step level | block level (the drill is the point) |
 

@@ -2724,8 +2724,15 @@ instead of clearing it, as every other number field did. `b85b960` was built on 
 stale sniffer; its triggers follow the port. Leftovers not reproduced: #58–#60.
 
 **Proposed, not built.** `subtitle` and `badge` course fields (read by the app, absent
-here); a script that lists the keys the app parses at `PLAYER_REF`, so `unread` flags are checked against the app
-rather than against hand-kept spec markers.
+here); a script that lists the keys the app parses at `PLAYER_REF`, so `unread` flags are
+checked against the app rather than against hand-kept spec markers.
+
+**Decided by the owner, 2026-12-28.**
+- **Branching on Výklad cards is Pokročilý only**, so a teacher's explanation card stays
+  simple. A lower mode does not show a jump set there either. Rejected: the picker in every
+  mode, as on Otázka.
+- **The AI panel tells where the text goes**: one line under the box while the panel is
+  empty, details unfolding in place. Rejected: a dialog to confirm.
 
 ## Round 24 — the owner's answers to the open list
 

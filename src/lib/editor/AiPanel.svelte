@@ -548,8 +548,8 @@
 			</p>
 			{#if details}
 				<p class="sent">
-					Dostane, co napíšeš, text a obrázky z podkladů a obsah kurzu, na kterém pracuješ.
-					Nepřikládej nic se jmény, známkami nebo jinými údaji žáků.
+					Služba dostane tvoje zadání, text a obrázky z podkladů a obsah kurzu, na kterém pracuješ.
+					Nepřikládej nic, kde jsou jména, známky nebo jiné údaje žáků.
 				</p>
 			{/if}
 		{/if}

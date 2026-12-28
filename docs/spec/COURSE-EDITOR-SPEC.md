@@ -246,8 +246,8 @@ to steps immediately, and never write them.
 
 | | `display` | `question` | `exercise` |
 |---|---|---|---|
-| Step types allowed by the editor | text, image, video, audio | + question | + question |
-| `go_to` branching | n/a | **honoured** | **ignored** — always linear (`GoToResolver.resolve`, first branch) |
+| Step types allowed by the editor | text, image, video, audio, question | same | same |
+| `go_to` branching | **honoured** on its questions; the editor offers it in Pokročilý | **honoured** | **ignored** — always linear (`GoToResolver.resolve`, first branch) |
 | Step advance model | one step at a time, student taps Next | **one bubble**; the active cursor jumps straight to the first question step, text/image steps are passive context (`block_step_engine.dart:250-273`). Every step is drawn from the start and every question is live; a block with several questions and none open is graded in one tap, ignoring per-question `go_to` (BR-E4H835, editor `OPEN-PROBLEMS.md` C2) | same as `question` |
 | Practice-queue flag lives on | **each step** (`step.default_practice`) | the block | the block |
 | Hints read at | block **and** every step | block **and** question steps (a text step is never the step on screen) | same as `question` |

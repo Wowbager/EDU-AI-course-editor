@@ -233,6 +233,15 @@ describe('a Výklad card whose answers branch, as in the app', () => {
 		expect([...reachableSteps(card(steps))]).toEqual(['a', 'q', 'd']);
 	});
 
+	it('warns of a step after every way out, not of one jumped over, which the app draws', () => {
+		const unseen = (goTo: string[]) =>
+			validate(
+				course([card([text('a'), question('q', goTo), text('c'), text('d')])])
+			).warnings.flatMap((w) => (w.code === 'W_UNREACHABLE_STEP' ? [w.ref.stepId] : []));
+		expect(unseen(['d', 'END'])).toEqual([]);
+		expect(unseen(['END', 'END'])).toEqual(['c', 'd']);
+	});
+
 	it('split in two, its jump still lands on the step it names', () => {
 		const doc = course([
 			card([question('q1', ['t2', undefined]), text('t1'), text('t2'), question('q2')])

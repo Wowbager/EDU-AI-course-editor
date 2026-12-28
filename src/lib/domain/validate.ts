@@ -264,11 +264,15 @@ function checkBlocks(
 		}
 
 		const reachable = reachableSteps(block);
-		for (const step of block.steps) {
+		// A Výklad draws every step up to the one the pupil is on, a skipped one too
+		// (OPEN-PROBLEMS #67): only what comes after the last reachable step is never seen.
+		const drawnTo =
+			block.type === 'display' ? block.steps.findLastIndex((s) => reachable.has(s.id)) : -1;
+		for (const [i, step] of block.steps.entries()) {
 			const stepRef: Ref = { blockId: block.block_id, stepId: step.id };
 			checkMedia(block, step, add, graded);
 
-			if (!reachable.has(step.id)) {
+			if (!reachable.has(step.id) && i > drawnTo) {
 				add(
 					'warning',
 					'W_UNREACHABLE_STEP',

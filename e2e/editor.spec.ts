@@ -194,9 +194,16 @@ test('in Metodik the list is there even with few sections, and Učitel has none'
 	// ... and its search is one word that opens into the field, and folds back when left empty.
 	const field = dialog.getByRole('searchbox', { name: 'Hledat nastavení' });
 	await expect(field).toHaveCount(0);
+	const length = dialog.getByRole('textbox', { name: 'Délka' });
+	const top = (await length.boundingBox())!.y;
 	await dialog.getByRole('button', { name: 'Hledat nastavení' }).click();
 	await expect(field).toBeFocused();
-	await dialog.getByRole('textbox', { name: 'Délka' }).focus();
+	// Nothing under it moves, so a press on it is not lost as the field folds.
+	expect((await length.boundingBox())!.y).toBeCloseTo(top, 0);
+	await dialog.locator('.search svg').click();
+	await expect(field).toBeFocused();
+	await length.click();
+	await expect(length).toBeFocused();
 	await expect(field).toHaveCount(0);
 });
 

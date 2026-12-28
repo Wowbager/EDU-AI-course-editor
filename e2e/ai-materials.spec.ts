@@ -33,7 +33,7 @@ test('before anything is sent, one line says the AI is a service outside the edi
 }) => {
 	const line = panel(page).getByText('Zadání i podklady zpracuje AI služba mimo editor.');
 	await expect(line).toBeVisible();
-	const advice = panel(page).getByText('Nepřikládej nic se jmény');
+	const advice = panel(page).getByText('Nepřikládej nic, kde jsou jména');
 	await expect(advice).toHaveCount(0);
 	await panel(page).getByRole('button', { name: 'Podrobnosti' }).click();
 	await expect(advice).toBeVisible();
