@@ -139,6 +139,12 @@ inside themselves are kept whole for this reason; a teacher who adds such a jump
 card now gets this behaviour. App-side: the lesson list would have to hide a block a
 branch skipped.
 
+### 67. In a Výklad card the app shows the steps a branch skipped
+**Verified: by reading upstream's engine.** The finished steps of a `display` card are
+"every step before the current one", so an answer that jumps over a step draws it anyway.
+The preview's fork records the steps really visited and does not. Jumps to another card and
+„Ukončit kartu“ are not affected. App-side.
+
 ### 21. "Ukončit blok" on a card's first question ends only that question
 **Verified: by construction (Round 7).** In a card split into blocks, `END` completes
 the question's own block, and the pupil goes on to the card's next question, so for a

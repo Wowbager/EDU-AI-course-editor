@@ -4,6 +4,7 @@
  * The reverse index is what makes delete-safety (§3 invariant 3) and the validation
  * panel cheap — "what points at this step?" is a map lookup, not a document walk.
  */
+import { goToIgnored } from './navigation';
 import type { BlockStep, BlockV2, CourseV2, LessonV2 } from './schema';
 import { GOTO_KEYWORDS } from './schema';
 import { membersOf } from './card-view';
@@ -162,7 +163,7 @@ export function stepSuccessors(
 
 	// §6.2 / §9: branching is ignored in exercise blocks — flow is always linear —
 	// and on a question whose pupil picks several answers (`optionOutcomesApply`).
-	const branching = block.type === 'question' && optionOutcomesApply(step.question);
+	const branching = !goToIgnored(block) && optionOutcomesApply(step.question);
 	const options = step.type === 'question' ? (step.question?.options ?? []) : [];
 
 	if (!branching || options.length === 0) {

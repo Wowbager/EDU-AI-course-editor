@@ -22,6 +22,7 @@
  *  - the view of what was written is what was edited, up to renumbering;
  *  - a card nobody touched keeps its blocks as they were, object for object.
  */
+import { goToIgnored } from './navigation';
 import type { BlockStep, BlockV2, CourseV2, LessonBlockBinding, LessonV2 } from './schema';
 import { MEMBERS_KEY, membersOf } from './card-view';
 import { isGoToKeyword } from './index-doc';
@@ -230,14 +231,14 @@ function retargetPrerequisites(block: BlockV2, target: (v: string) => string): B
  * Where a card's steps break into blocks. Each block is the text and media before a
  * question, then the question. Text after the last question stays with it.
  *
- * In a `question` card a step something jumps to also starts a block, because a
+ * In a card whose answers can branch, a step something jumps to also starts a block, because a
  * branch into another block always lands on that block's first step. A stretch with
  * no question becomes a `display` block. `exercise` cards ignore `go_to` in the app,
  * so their jumps break nothing.
  */
 export function segmentSteps(card: BlockV2): BlockStep[][] {
 	const targets = new Set<string>();
-	if (card.type === 'question') {
+	if (!goToIgnored(card)) {
 		const ids = new Set(card.steps.map((s) => s.id));
 		for (const step of card.steps) {
 			for (const option of step.question?.options ?? []) {
@@ -525,7 +526,7 @@ export function splitQuestionCards(
 
 	const marked = doc.blocks.map((block) => {
 		if (!candidates.includes(block)) return block;
-		if (block.type === 'question' && branchesInside(block)) {
+		if (!goToIgnored(block) && branchesInside(block)) {
 			keptTogether.push(block.block_id);
 			return { ...block, [TOGETHER_KEY]: true } as BlockV2;
 		}

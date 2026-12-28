@@ -26,6 +26,7 @@
 	import { INLINE, SNIFFED } from '$lib/domain/markdown';
 	import Button from '$lib/ui/Button.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
+	import { goToIgnored } from '$lib/domain/navigation';
 	import GoToPicker, { blockLabelOf, goToSummary } from './GoToPicker.svelte';
 	import { sectionTargeted } from '$lib/ui/settings-target';
 	import { useStore } from '$lib/ui/context';
@@ -62,14 +63,16 @@
 	// The app reads an answer's "Kam dál" and grade only when the pupil picks one
 	// answer (`optionOutcomesApply`), so a question with several picks has neither.
 	const outcomes = $derived(optionOutcomesApply(step.question));
-	// Kam dál is offered on question cards only. An exercise card ignores it
-	// (`domain/navigation.ts`); the course's export_type plays no part.
-	const branching = $derived(outcomes && block.type === 'question');
 	const quizMarks = $derived(
 		outcomes && (doc.export_type === 'quiz_v2' || doc.quiz_evaluate === true)
 	);
 	const multiple = $derived(step.question?.allow_multiple === true);
 	const advanced = $derived(allows('option', 'score_koef', store.mode));
+	// Kam dál is offered on question cards, and in Pokročilý on a question inside a Výklad.
+	// An exercise card ignores it (`domain/navigation.ts`); the export_type plays no part.
+	const branching = $derived(
+		outcomes && !goToIgnored(block) && (block.type === 'question' || advanced)
+	);
 	// Zpětná vazba off: the column that tells the pupil what went wrong goes, and its
 	// track with it — the rest of the row keeps its alignment.
 	const feedback = $derived(

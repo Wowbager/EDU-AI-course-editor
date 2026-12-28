@@ -423,6 +423,28 @@ test('a detail line that was pointed at can still be closed by hand', async ({ p
 	await expect(first.locator('.set-values')).toContainText('konec karty');
 });
 
+test('a question inside a Výklad card has "Kam dál" in Pokročilý only', async ({ page }) => {
+	await loadCourse(page, (doc) => {
+		doc.quiz_evaluate = false;
+		for (const block of doc.blocks) if (block.type === 'question') block.type = 'display';
+	});
+	const row = page.locator('.answers .row').nth(1);
+	const target = page.getByRole('button', { name: 'Kam pokračovat po této odpovědi' });
+	for (const mode of ['Učitel', 'Metodik']) {
+		await page.getByRole('radio', { name: mode }).click();
+		await expect(row).toBeVisible();
+		await expect(details(page)).toHaveCount(0);
+	}
+	await page.getByRole('radio', { name: 'Pokročilý' }).click();
+	await row.getByRole('button', { name: /^Podrobnosti odpovědi/ }).click();
+	await target.click();
+	await page
+		.getByRole('dialog', { name: 'Kam pokračovat po této odpovědi' })
+		.getByRole('button', { name: 'Ukončit kartu' })
+		.click();
+	await expect(target).toContainText('Ukončit kartu');
+});
+
 /** The "Kam dál" box of the first answer whose line is open. */
 const goTo = (page: Page) => page.getByRole('button', { name: 'Kam pokračovat po této odpovědi' });
 const goToBox = (page: Page) =>

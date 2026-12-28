@@ -149,7 +149,10 @@
 		type !== 'question'
 			? CONTENT_STEP_TITLE
 			: block.type === 'display'
-				? 'Otázka uvnitř výkladu: žák si přečte kroky nad ní, odpoví, a teprve pak se mu ukáže další krok. Slouží ke kontrole čtení. Má-li odpověď rozhodnout, co bude dál, udělej z otázky vlastní kartu typu Otázka — celou ji pak žák vidí jako jednu otázku a podle odpovědi ho lze poslat jinam.'
+				? 'Otázka uvnitř výkladu: žák si přečte kroky nad ní, odpoví, a teprve pak se mu ukáže další krok. Slouží ke kontrole čtení. ' +
+					(store.mode === 'advanced'
+						? 'Kam ho odpověď pošle, nastavíš u odpovědi v „Kam dál“.'
+						: 'Má-li odpověď rozhodnout, co bude dál, udělej z otázky vlastní kartu typu Otázka — celou ji pak žák vidí jako jednu otázku a podle odpovědi ho lze poslat jinam.')
 				: keepsQuestionsTogether(block)
 					? checksQuestionsInOneTap(block)
 						? 'Další otázka v téže bublině. Žák vidí všechny otázky naráz a zkontroluje je jedním tlačítkem; větvení mezi nimi se nepoužije.'
