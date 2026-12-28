@@ -479,28 +479,31 @@
 </script>
 
 <nav class="sidebar" class:collapsed aria-label="Struktura kurzu">
-	<button
-		type="button"
-		class="rail-toggle"
-		onclick={ontoggle}
-		class:collapsed
-		aria-label={collapsed ? 'Rozbalit panel lekcí' : 'Sbalit panel lekcí'}
-		title={collapsed ? 'Rozbalit panel lekcí (Ctrl+B)' : 'Sbalit panel lekcí (Ctrl+B)'}
-	>
-		{#if collapsed}
-			<PanelLeftOpen size={16}></PanelLeftOpen>
-		{:else}
-			<PanelLeftClose size={16}></PanelLeftClose>
+	<div class="head">
+		<button
+			type="button"
+			class="rail-toggle"
+			onclick={ontoggle}
+			class:collapsed
+			aria-label={collapsed ? 'Rozbalit panel lekcí' : 'Sbalit panel lekcí'}
+			title={collapsed ? 'Rozbalit panel lekcí (Ctrl+B)' : 'Sbalit panel lekcí (Ctrl+B)'}
+		>
+			{#if collapsed}
+				<PanelLeftOpen size={16}></PanelLeftOpen>
+			{:else}
+				<PanelLeftClose size={16}></PanelLeftClose>
+			{/if}
+		</button>
+		{#if !collapsed}
+			<button type="button" class="course" onclick={oncourseSettings}>
+				<span class="gear" aria-hidden="true"><Settings></Settings></span>
+				<span class="name">{doc.name || 'Nový kurz'}</span>
+				<span class="meta">Nastavení kurzu</span>
+			</button>
 		{/if}
-	</button>
+	</div>
 
 	{#if !collapsed}
-		<button type="button" class="course" onclick={oncourseSettings}>
-			<span class="gear" aria-hidden="true"><Settings></Settings></span>
-			<span class="name">{doc.name || 'Nový kurz'}</span>
-			<span class="meta">Nastavení kurzu</span>
-		</button>
-
 		{#if partsNote}
 			<div class="parts-note" role="note">
 				<p>
@@ -739,10 +742,21 @@
 		padding: 16px 6px;
 	}
 
+	/* The toggle comes first in the DOM, so it keeps its focus when the panel folds, and
+	   sits at the end of the row, beside the course and never over it. */
+	.head {
+		display: flex;
+		flex-direction: row-reverse;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.sidebar:not(.collapsed) .head {
+		margin-bottom: 8px;
+	}
+
 	.rail-toggle {
-		position: absolute;
-		top: 12px;
-		right: 8px;
+		flex: none;
 		width: 30px;
 		height: 30px;
 		border: 1px solid var(--e-border);
@@ -758,6 +772,7 @@
 	}
 
 	.rail-toggle.collapsed {
+		position: absolute;
 		right: 16px;
 		top: 8px;
 	}
@@ -766,9 +781,9 @@
 		display: grid;
 		grid-template-columns: auto 1fr;
 		gap: 0 8px;
-		width: 100%;
-		margin-bottom: 8px;
-		padding: 8px 30px 8px 10px;
+		flex: 1;
+		min-width: 0;
+		padding: 8px 10px;
 		border: 1px solid var(--e-border);
 		border-radius: var(--radius-s);
 		background: none;
@@ -990,21 +1005,19 @@
 	}
 
 	/*
-	 * The row's actions: over its right end, faded in on hover, on focus inside and
-	 * on the selected row. The gradient carries the row's own background over the end
-	 * of the snippet, so the buttons never sit on running text. Faded, never
+	 * The row's actions: at the end of its second line, beside the number of steps, so
+	 * the card's name keeps its whole width. Faded in on hover, on focus inside and on
+	 * the selected row. The gradient carries the row's own background. Faded, never
 	 * `display: none`: a control that is not laid out cannot be focused. The band
 	 * itself takes no presses (a drag can start from it); only the buttons do.
 	 */
 	.tree-actions {
 		position: absolute;
-		top: 0;
-		bottom: 0;
+		bottom: 2px;
 		right: 0;
 		display: flex;
 		align-items: center;
 		padding: 0 6px 0 10px;
-		/* The band spans the whole row height, so no glyph of the title shows above it. */
 		background: linear-gradient(to right, transparent, var(--surface) 10px);
 		border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
 		opacity: 0;
@@ -1038,14 +1051,6 @@
 		border-left-color: var(--primary);
 		background: var(--surface);
 		box-shadow: var(--shadow-light);
-	}
-
-	/* While the action band is over the row's end, the name ends with an ellipsis before
-	   it rather than being cut mid-letter under it. */
-	.tree-row:hover .tree-card .snippet,
-	.tree-row:focus-within .tree-card .snippet,
-	.tree-row.selected .tree-card .snippet {
-		padding-right: var(--actions-room, 132px);
 	}
 
 	.snippet {

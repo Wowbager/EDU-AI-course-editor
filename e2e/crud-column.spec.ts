@@ -86,3 +86,27 @@ test('a new lesson opens with its name selected, so typing renames it', async ({
 	await dialog.getByRole('button', { name: 'Hotovo' }).click();
 	await expect(page.locator('.tree-lesson > button.lesson .name').last()).toHaveText('Moje lekce');
 });
+
+test('a card keeps the full width for its name while its actions show', async ({ page }) => {
+	const row = page.locator('.tree-row').nth(1);
+	const name = row.locator('.snippet');
+	const actions = row.getByRole('group', { name: 'Akce 2. karty' });
+	const text = () =>
+		name.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingRight));
+	const full = await text();
+	await row.locator('.tree-card').click();
+	await expect(row).toHaveClass(/selected/);
+	await expect(actions).toBeVisible();
+	expect(await text()).toBe(full);
+	// The buttons are under the name, not over its end.
+	const [above, below] = [await name.boundingBox(), await actions.boundingBox()];
+	expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height - 1);
+});
+
+test('the button that folds the lesson panel is beside the course, not over it', async ({
+	page
+}) => {
+	const course = await page.locator('button.course').boundingBox();
+	const toggle = await page.getByRole('button', { name: 'Sbalit panel lekcí' }).boundingBox();
+	expect(toggle!.x).toBeGreaterThanOrEqual(course!.x + course!.width);
+});
