@@ -1013,7 +1013,7 @@
 	 */
 	.tree-actions {
 		position: absolute;
-		bottom: 2px;
+		bottom: 0;
 		right: 0;
 		display: flex;
 		align-items: center;
