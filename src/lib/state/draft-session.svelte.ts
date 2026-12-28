@@ -250,6 +250,26 @@ export class DraftSession {
 		}
 	}
 
+	/**
+	 * Called before another course takes this one's place: saves it, and answers whether it
+	 * may be left. It may not while saving is paused or failing and the course holds edits no
+	 * storage has; the banner then says so, with its button to save them.
+	 */
+	leave(): boolean {
+		this.flush();
+		if (this.status !== 'blocked' && this.status !== 'error') return true;
+		if (!this.#unsaved()) return true;
+		this.message = 'Kurz zůstal otevřený: jeho poslední úpravy ještě nejsou uložené.';
+		return false;
+	}
+
+	/** The course differs from what this tab last read or wrote. */
+	#unsaved(): boolean {
+		if (this.#knownPayload === null) return this.#store.dirty;
+		const known = JSON.parse(this.#knownPayload) as { doc: string };
+		return known.doc !== serialiseToJson(this.#store.source, 0);
+	}
+
 	conflict() {
 		clearTimeout(this.#timer);
 		this.status = 'blocked';

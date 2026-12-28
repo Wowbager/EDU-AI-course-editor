@@ -169,3 +169,74 @@ test('a draft evicted from localStorage opens from the durable copy', async ({ p
 	await expect(name(page)).toHaveValue('Zálohovaný');
 	await expect(saved(page)).toBeVisible();
 });
+
+test('a course whose edits could not be saved is not left behind', async ({ page, context }) => {
+	await name(page).fill('Společný');
+	await expect(saved(page)).toBeVisible();
+	await switcher(page).click();
+	await box(page).getByRole('button', { name: 'Nový kurz', exact: true }).click();
+	await name(page).fill('Druhý');
+	await expect(saved(page)).toBeVisible();
+
+	// Another tab changes the same course, so saving here is paused.
+	const other = await context.newPage();
+	await openEditor(other);
+	await name(other).fill('Druhý odjinud');
+	await expect(saved(other)).toBeVisible();
+	await expect(paused(page)).toHaveCount(1);
+	await name(page).fill('Druhý s úpravou');
+
+	const banner = page.locator('.recovery');
+	await switcher(page).click();
+	await row(page, /Společný/).click();
+	await expect(banner).toContainText('Kurz zůstal otevřený');
+	await expect(name(page)).toHaveValue('Druhý s úpravou');
+	await importFixture(page);
+	await expect(name(page)).toHaveValue('Druhý s úpravou');
+
+	// Saved with the banner's button, it can be left, and the edit is there on return.
+	page.once('dialog', (dialog) => dialog.accept());
+	await banner.getByRole('button', { name: 'Zálohovat původní a uložit tento kurz' }).click();
+	await expect(saved(page)).toBeVisible();
+	await switcher(page).click();
+	await row(page, /Společný/).click();
+	await expect(name(page)).toHaveValue('Společný');
+	await switcher(page).click();
+	await row(page, /Druhý s úpravou/).click();
+	await expect(name(page)).toHaveValue('Druhý s úpravou');
+});
+
+test('a paused course with no edits of its own can be left', async ({ page, context }) => {
+	await name(page).fill('Beze změn');
+	await expect(saved(page)).toBeVisible();
+	const other = await context.newPage();
+	await openEditor(other);
+	await name(other).fill('Změněný jinde');
+	await expect(saved(other)).toBeVisible();
+	await expect(paused(page)).toHaveCount(1);
+	await switcher(page).click();
+	await box(page).getByRole('button', { name: 'Nový kurz', exact: true }).click();
+	await expect(name(page)).toHaveValue('Nový kurz');
+});
+
+test('a file for a course that cannot be opened does not land in the open one', async ({
+	page
+}) => {
+	await name(page).fill('Otevřený');
+	await expect(saved(page)).toBeVisible();
+	const id = (JSON.parse(fixture.toString()) as { course_id: string }).course_id;
+	const key = `${DRAFT_PREFIX}${id}`;
+	await page.evaluate((k) => localStorage.setItem(k, '{broken'), key);
+	await importFixture(page);
+	await expect(name(page)).toHaveValue('Zlomky pro 5. třídu');
+	await expect(saved(page)).toBeVisible();
+	expect(
+		await page.evaluate(
+			(k) => Object.keys(localStorage).some((x) => x.startsWith(`${k}:backup:`)),
+			key
+		)
+	).toBe(true);
+	await switcher(page).click();
+	await row(page, /Otevřený/).click();
+	await expect(name(page)).toHaveValue('Otevřený');
+});
