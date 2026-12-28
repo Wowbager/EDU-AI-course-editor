@@ -310,3 +310,16 @@ test('an undo while a row is carried ends the drag', async ({ page }) => {
 	await page.mouse.up();
 	await expect.poll(() => shown(page)).toEqual(['ab', 'cd', 'ef']);
 });
+
+test('a menu goes with its handle when the row scrolls out of sight', async ({ page }) => {
+	await pasteTable(page, ...Array.from({ length: 30 }, () => 'ab'));
+	await cells(page).first().click();
+	await button(page, 'Řádek 1').click();
+	await expect(page.getByRole('menuitem', { name: 'Smazat řádek' })).toBeVisible();
+	await text(page).evaluate((el) => (el.scrollTop = el.scrollHeight));
+	await expect(page.getByRole('menuitem', { name: 'Smazat řádek' })).toHaveCount(0);
+	await text(page).evaluate((el) => (el.scrollTop = 0));
+	await cells(page).first().click();
+	await expect(button(page, 'Řádek 1')).toBeVisible();
+	await expect(page.getByRole('menu')).toHaveCount(0);
+});
