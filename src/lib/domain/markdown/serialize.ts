@@ -13,7 +13,17 @@
  * - Escapes only where the character would otherwise be read as syntax.
  */
 import { escapePlainLines, looksLikeHtml, looksLikeMarkdown } from './app-dialect';
-import { sameDoc, sameMark, type DocNode, type Mark, type MarkdownDialect } from './doc';
+import {
+	ALWAYS_MARKDOWN,
+	paragraph,
+	pushInline,
+	sameDoc,
+	sameMark,
+	sameMarks,
+	type DocNode,
+	type Mark,
+	type MarkdownDialect
+} from './doc';
 import { parseMarkdown } from './parse';
 
 export function serializeMarkdown(root: DocNode, dialect: MarkdownDialect): string {
@@ -198,11 +208,43 @@ function table(rows: DocNode[]): string {
 
 // ─── Inline ──────────────────────────────────────────────────────────────────
 
-/** Opening order, outermost first; code is always innermost. */
+/** Opening order of marks that end together, outermost first; code is always innermost. */
 const ORDER: Mark['type'][] = ['link', 'bold', 'italic', 'strike', 'code'];
 const DELIMITER: Record<string, string> = { bold: '**', italic: '*', strike: '~~' };
 
+/**
+ * Formatting nested as the teacher has it, `**a *b* c**`. Where that would not read back
+ * — `**a ~~b *c*~~**`, three marks closing at once, is too much for marked — every run is
+ * written apart, `**a** ***b***`, which looks the same: only its spaces lose formatting.
+ */
 function inline(content: DocNode[], ctx: Context): string {
+	const apart = write(splitEdgeSpace(content, false), ctx);
+	const nested = write(splitEdgeSpace(content, true), ctx);
+	return nested === apart || readsBack(nested, content) ? nested : apart;
+}
+
+/** Whether every word, formula and picture comes back with its own formatting. */
+function readsBack(markdown: string, content: DocNode[]): boolean {
+	const read = parseMarkdown(markdown, ALWAYS_MARKDOWN);
+	const [only, ...more] = read.doc.content ?? [];
+	return (
+		read.unsupported.length === 0 &&
+		more.length === 0 &&
+		sameDoc(withoutSpaces(only?.content ?? []), withoutSpaces(content))
+	);
+}
+
+function withoutSpaces(content: DocNode[]): DocNode {
+	const out: DocNode[] = [];
+	for (const node of content) {
+		if (node.type === 'text' && !isCode(node))
+			pushInline(out, { ...node, text: (node.text ?? '').replace(/\s+/g, '') });
+		else if (!isEmptyMath(node)) pushInline(out, node);
+	}
+	return paragraph(out);
+}
+
+function write(pieces: DocNode[], ctx: Context): string {
 	let out = '';
 	let stack: Mark[] = [];
 	let atLineStart = true;
@@ -215,7 +257,13 @@ function inline(content: DocNode[], ctx: Context): string {
 			else if (mark.type !== 'code') out += DELIMITER[mark.type];
 		}
 	};
-	const transition = (target: Mark[]) => {
+	/** How many pieces from `at` on carry the mark: the one that goes on longest opens first. */
+	const reach = (mark: Mark, at: number) => {
+		let end = at;
+		while (pieces[end]?.marks?.some((m) => sameMark(m, mark))) end++;
+		return end - at;
+	};
+	const transition = (target: Mark[], at: number) => {
 		let keep = 0;
 		while (keep < stack.length && target.some((m) => sameMark(m, stack[keep]))) keep++;
 		// A link's edge is a clean break. Emphasis closed right after `](…)` and before a
@@ -226,9 +274,16 @@ function inline(content: DocNode[], ctx: Context): string {
 		const after = linkOf(target);
 		if ((before || after) && !(before && after && sameMark(before, after))) keep = 0;
 		close(keep);
+		// Emphasis may not start on a space: one that had to close here opens after it.
+		const space = isSpace(pieces[at]);
 		const opening = target
-			.filter((m) => !stack.some((s) => sameMark(s, m)))
-			.sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+			.filter((m) => !stack.some((s) => sameMark(s, m)) && (!space || m.type === 'link'))
+			.sort(
+				(a, b) =>
+					Number(b.type === 'link') - Number(a.type === 'link') ||
+					reach(b, at) - reach(a, at) ||
+					ORDER.indexOf(a.type) - ORDER.indexOf(b.type)
+			);
 		for (const mark of opening) {
 			if (mark.type === 'link') out += '[';
 			else if (mark.type !== 'code') out += DELIMITER[mark.type];
@@ -237,7 +292,7 @@ function inline(content: DocNode[], ctx: Context): string {
 		}
 	};
 
-	for (const node of splitEdgeSpace(content)) {
+	for (const [at, node] of pieces.entries()) {
 		switch (node.type) {
 			case 'hardBreak':
 				close(0);
@@ -258,12 +313,15 @@ function inline(content: DocNode[], ctx: Context): string {
 					link.attrs?.href === value &&
 					/^https?:\/\/\S+$/.test(value)
 				) {
-					transition([]);
+					transition([], at);
 					out += value;
 					atLineStart = false;
 					break;
 				}
-				transition(marks.filter((m) => m.type !== 'code'));
+				transition(
+					marks.filter((m) => m.type !== 'code'),
+					at
+				);
 				if (code) {
 					out += codeSpan(value);
 				} else {
@@ -274,16 +332,16 @@ function inline(content: DocNode[], ctx: Context): string {
 			}
 			case 'math': {
 				const latex = String(node.attrs?.latex ?? '').replace(/\$/g, '');
-				// A formula still empty (just added, not typed yet) is nothing: written as
-				// `$$` it would read back as two dollar signs — in the card's name, on undo.
-				if (latex.trim() === '') break;
-				transition(node.marks ?? []);
+				transition(node.marks ?? [], at);
 				out += node.attrs?.display ? `$$${latex}$$` : `$${latex.replace(/\n/g, ' ')}$`;
 				atLineStart = false;
 				break;
 			}
 			case 'image': {
-				transition((node.marks ?? []).filter((m) => m.type !== 'code'));
+				transition(
+					(node.marks ?? []).filter((m) => m.type !== 'code'),
+					at
+				);
 				const alt = String(node.attrs?.alt ?? '').replace(/([[\]\\])/g, '\\$1');
 				const src = destination(String(node.attrs?.src ?? ''));
 				out += `![${alt}](${src}${title(node)})`;
@@ -299,27 +357,57 @@ function inline(content: DocNode[], ctx: Context): string {
 }
 
 /**
- * `** bold**` is not bold in Markdown: emphasis may not start or end on a space. Move
- * spaces at a formatted run's edges outside the formatting, where they look the same.
+ * `** bold**` is not bold in Markdown: emphasis may not start or end on a space. Spaces
+ * at a formatted run's edges become pieces of their own. With `nested` they keep the
+ * formatting that goes on after them, so `**a *b* c**` stays one bold sentence; any other
+ * moves outside the formatting, where it looks the same.
  */
-function splitEdgeSpace(content: DocNode[]): DocNode[] {
+function splitEdgeSpace(content: DocNode[], nested: boolean): DocNode[] {
 	const out: DocNode[] = [];
 	for (const node of content) {
 		const marks = node.marks ?? [];
-		if (node.type !== 'text' || !marks.length || marks.some((m) => m.type === 'code')) {
+		// A formula still empty is not written, so nothing goes on through it.
+		if (isEmptyMath(node)) continue;
+		if (node.type !== 'text' || !marks.length || isCode(node)) {
 			out.push(node);
 			continue;
 		}
 		const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(node.text ?? '')!;
-		const bare = marks.filter((m) => m.type === 'link');
-		const spaced = (value: string) =>
-			bare.length ? { type: 'text', text: value, marks: bare } : { type: 'text', text: value };
-		if (match[1]) out.push(spaced(match[1]));
-		if (match[2]) out.push({ ...node, text: match[2] });
-		if (match[3]) out.push(spaced(match[3]));
+		for (const part of match.slice(1)) if (part) out.push({ ...node, text: part });
+	}
+	// From the end, so a space followed by another knows what goes on after both.
+	let after: Mark[] = [];
+	for (let i = out.length - 1; i >= 0; i--) {
+		const node = out[i];
+		if (isSpace(node) && node.marks) {
+			// Formatting closes at a link's edge (`transition`), so it cannot go on past one.
+			const link = (marks: Mark[]) => marks.filter((m) => m.type === 'link');
+			const same = sameMarks(link(node.marks), link(after));
+			const marks = node.marks.filter(
+				(m) => m.type === 'link' || (nested && same && after.some((a) => sameMark(a, m)))
+			);
+			out[i] = marks.length ? { ...node, marks } : { type: 'text', text: node.text };
+		}
+		after = out[i].marks ?? [];
 	}
 	return out;
 }
+
+const isCode = (node: DocNode) => node.marks?.some((m) => m.type === 'code') ?? false;
+
+/**
+ * A formula just added, not typed yet, is nothing: written as `$$` it would read back as
+ * two dollar signs — in the card's name, on undo.
+ */
+const isEmptyMath = (node: DocNode) =>
+	node.type === 'math' &&
+	String(node.attrs?.latex ?? '')
+		.replace(/\$/g, '')
+		.trim() === '';
+
+/** A piece that is only spaces; in code, spaces are content. */
+const isSpace = (node: DocNode) =>
+	node.type === 'text' && !isCode(node) && /^\s*$/.test(node.text ?? '');
 
 function codeSpan(value: string): string {
 	const longest = Math.max(0, ...(value.match(/`+/g) ?? []).map((run) => run.length));
