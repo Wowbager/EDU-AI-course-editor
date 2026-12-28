@@ -30,7 +30,7 @@
 	import { goToIgnored } from '$lib/domain/navigation';
 	import GoToPicker, { blockLabelOf, goToSummary } from './GoToPicker.svelte';
 	import { sectionTargeted } from '$lib/ui/settings-target';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import { uniqueKeys } from '$lib/ui/keys';
 	import { allows } from '$lib/ui/fields';
 	import { madeUnreachable } from '$lib/ui/issue-visibility';
@@ -57,6 +57,7 @@
 	let { doc, block, step }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const uid = $props.id();
 	const options = $derived(step.question?.options ?? []);
 	// Duplicate option ids are an error that blocks export (`E_DUPLICATE_OPTION_ID`), not a crash.
@@ -422,6 +423,7 @@
 		withReachNotice('', () =>
 			withUndoNotice(
 				store,
+				notices,
 				'Odpověď smazána.',
 				() => store.apply((d) => deleteOption(d, block.block_id, step.id, optionId)),
 				{

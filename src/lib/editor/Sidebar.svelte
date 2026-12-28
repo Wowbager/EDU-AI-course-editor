@@ -22,7 +22,7 @@
 	import type { BlockV2, CourseV2, LessonV2 } from '$lib/domain/schema';
 	import Chip from '$lib/ui/Chip.svelte';
 	import Button from '$lib/ui/Button.svelte';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import {
 		addBlock,
 		addLesson,
@@ -75,8 +75,9 @@
 	}: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	// The rows' actions; the rail has its own copy of these calls (`card-actions.ts`).
-	const actions = cardActions(store, {
+	const actions = cardActions(store, notices, {
 		onsettings: (blockId) => oncardSettings(blockId),
 		onrepair: (blockId) => onrepairBlock(blockId)
 	});

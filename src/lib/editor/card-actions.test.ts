@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { DocStore } from '$lib/state/doc-store.svelte';
-import { notices } from '$lib/state/notice.svelte';
+import { Notices } from '$lib/state/notice.svelte';
 import { importCourse, parseCourse } from '$lib/domain/document';
 import { splitQuestionCards } from '$lib/domain/groups';
 import { lessonLabel } from '$lib/domain/naming';
 import { cardActions } from './card-actions';
 import { removeLesson } from './lesson-actions';
+
+const notices = new Notices();
 
 const course = () =>
 	parseCourse(
@@ -46,7 +48,7 @@ function open() {
 		ids,
 		onsettings,
 		onrepair,
-		actions: cardActions(store, { onsettings, onrepair })
+		actions: cardActions(store, notices, { onsettings, onrepair })
 	};
 }
 
@@ -140,8 +142,10 @@ describe('deleting a lesson from its settings dialog', () => {
 	it('says one thing about the cards it left behind, and offers the undo', () => {
 		const store = openThree();
 		store.selection = { lessonId: 'L1_INTRO' };
-		removeLesson(store, 'L1_INTRO');
-		expect(notices.current?.text).toBe('Lekce smazána. Její karty jsou v batohu, v části Z tohoto kurzu.');
+		removeLesson(store, notices, 'L1_INTRO');
+		expect(notices.current?.text).toBe(
+			'Lekce smazána. Její karty jsou v batohu, v části Z tohoto kurzu.'
+		);
 		expect(notices.current?.entry).toBe(store.undoStack.at(-1));
 		expect(store.doc.lessons.map((l) => lessonLabel(store.doc, l))).toEqual([
 			'Druhá lekce',
@@ -152,7 +156,7 @@ describe('deleting a lesson from its settings dialog', () => {
 	it('moves the editor to the next lesson, and the undo back into the deleted one', () => {
 		const store = openThree();
 		store.selection = { lessonId: 'L1_INTRO', blockId: store.doc.lessons[0].blocks[0].block_id };
-		removeLesson(store, 'L1_INTRO');
+		removeLesson(store, notices, 'L1_INTRO');
 		expect(store.selection).toEqual({ lessonId: 'L2' });
 		expect(notices.current?.ref).toEqual({ lessonId: 'L1_INTRO' });
 
@@ -166,7 +170,7 @@ describe('deleting a lesson from its settings dialog', () => {
 	it('stays where it was when the deleted lesson was not the open one', () => {
 		const store = openThree();
 		store.selection = { lessonId: 'L3' };
-		removeLesson(store, 'L1_INTRO');
+		removeLesson(store, notices, 'L1_INTRO');
 		expect(store.selection).toEqual({ lessonId: 'L3' });
 		expect(notices.current?.ref).toBeUndefined();
 	});
@@ -181,7 +185,10 @@ describe('„Všechny otázky v jedné kartě“, offered alike by the ⋯ menu,
 			'utf8'
 		);
 		store.load(splitQuestionCards(importCourse(JSON.parse(file)).doc).doc);
-		return { store, actions: cardActions(store, { onsettings: vi.fn(), onrepair: vi.fn() }) };
+		return {
+			store,
+			actions: cardActions(store, notices, { onsettings: vi.fn(), onrepair: vi.fn() })
+		};
 	}
 	const card = (store: DocStore, id: string) => store.doc.blocks.find((b) => b.block_id === id)!;
 

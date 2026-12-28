@@ -40,6 +40,7 @@ import { fieldOf, isFeedbackRef } from '$lib/ui/fields';
 import { appReadsField } from '$lib/domain/course-feedback';
 import { fieldKey, heldBack, isVisible, issueKey } from '$lib/ui/issue-visibility';
 import type { Issue } from '$lib/domain/validate';
+import { pageNotices } from './notice.svelte';
 
 export interface UndoEntry {
 	description: string;
@@ -261,6 +262,7 @@ export class DocStore {
 
 	/** Replace the document wholesale — a new course, or an import. */
 	load(doc: CourseV2, options: { published?: { version: number; doc: CourseV2 } } = {}) {
+		pageNotices.clear();
 		this.endEdit();
 		this.source = doc;
 		this.#dismissal = null;

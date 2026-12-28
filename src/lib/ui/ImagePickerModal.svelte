@@ -264,8 +264,7 @@
 		{/if}
 	</div>
 
-	{#snippet footer(notice)}
-		{@render notice()}
+	{#snippet footer()}
 		<Button variant="ghost" onclick={close}>Zrušit</Button>
 	{/snippet}
 </Modal>
@@ -283,8 +282,7 @@
 				: '. Nejde to vrátit.'}
 		</p>
 		{#if deleteError}<p class="error-msg" role="alert">{deleteError}</p>{/if}
-		{#snippet footer(notice)}
-			{@render notice()}
+		{#snippet footer()}
 			<Button variant="ghost" disabled={deleting} onclick={() => (toDelete = null)}>Zrušit</Button>
 			<Button variant="danger-solid" disabled={deleting} onclick={confirmDelete}>
 				{deleting ? 'Mažu…' : 'Smazat'}

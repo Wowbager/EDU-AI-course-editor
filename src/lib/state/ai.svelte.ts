@@ -31,7 +31,7 @@ import { picturesFor, renderMaterials } from '$lib/domain/materials';
 import { imageAddress } from '$lib/api/images';
 import { usableSources, type Assigned, type SourcesRequest } from '$lib/domain/source-assign';
 import { materials } from './materials.svelte';
-import { notices } from './notice.svelte';
+import { pageNotices } from './notice.svelte';
 import type { DocStore } from './doc-store.svelte';
 
 export const TEXT = {
@@ -383,7 +383,7 @@ class Ai {
 		// is gone the offer goes with it.
 		if (outcome.problem === 'busy') await this.detect();
 		if (options.quiet !== true)
-			notices.show({ text: TEXT[this.available ? outcome.problem : 'failed'] });
+			pageNotices.show({ text: TEXT[this.available ? outcome.problem : 'failed'] });
 		return { status: 'problem', ...outcome };
 	}
 
@@ -421,7 +421,7 @@ class Ai {
 		if (entry === before) return { status: 'nothing' };
 		// One toast per card would bury a queue of twenty; the panel shows each as done.
 		if (options.quiet !== true)
-			notices.show({
+			pageNotices.show({
 				text: written ? describeWritten(written) : 'Karta dopsána.',
 				entry,
 				ref: { lessonId, blockId }

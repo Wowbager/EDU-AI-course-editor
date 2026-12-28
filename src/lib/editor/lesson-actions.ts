@@ -10,7 +10,7 @@
  */
 import type { DocStore } from '$lib/state/doc-store.svelte';
 import { deleteLesson } from '$lib/domain/commands';
-import { notices } from '$lib/state/notice.svelte';
+import type { Notices } from '$lib/state/notice.svelte';
 
 /** One wording, whatever the lesson left behind: the counting is the dialog's business. */
 const MESSAGE = 'Lekce smazána. Její karty jsou v batohu, v části Z tohoto kurzu.';
@@ -20,7 +20,7 @@ const MESSAGE = 'Lekce smazána. Její karty jsou v batohu, v části Z tohoto k
  * lesson (the next, else the previous) only if the editor was on the deleted one, so a
  * delete from the tree does not take a teacher away from the card they had open.
  */
-export function removeLesson(store: DocStore, lessonId: string) {
+export function removeLesson(store: DocStore, notices: Notices, lessonId: string) {
 	const doc = store.doc;
 	const lesson = doc.lessons.find((l) => l.lesson_id === lessonId);
 	if (lesson === undefined) return;

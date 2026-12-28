@@ -363,7 +363,7 @@ test('a card is removed from the proposal and reordered with the keyboard', asyn
 	await ask(page, 'Kurz o zlomcích');
 	const names = () =>
 		page.locator('.lessons > li').first().locator('.cards .name').allTextContents();
-	expect(await names()).toEqual(['Co to je', 'Procvičení', 'Ověření']);
+	await expect.poll(names).toEqual(['Co to je', 'Procvičení', 'Ověření']);
 
 	await page.getByRole('button', { name: 'Přesunout: Ověření' }).focus();
 	await page.keyboard.press('ArrowUp');

@@ -25,7 +25,7 @@
 	import { blockPreview, lessonTotals } from '$lib/domain/derive';
 	import { lessonLabel } from '$lib/domain/naming';
 	import { CARD_TYPES, cardTypeIcon, cardTypeLabel } from '$lib/ui/card-types';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import { uniqueKeys } from '$lib/ui/keys';
 	import { cardsCount, errorsCount } from '$lib/domain/plural';
 	import Menu from '$lib/ui/Menu.svelte';
@@ -72,8 +72,9 @@
 	}: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const lessonKeys = $derived(uniqueKeys(doc.lessons.map((l) => l.lesson_id)));
-	const actions = cardActions(store, {
+	const actions = cardActions(store, notices, {
 		onsettings: (blockId) => oncardSettings(blockId),
 		onrepair: (blockId) => onrepairBlock(blockId)
 	});

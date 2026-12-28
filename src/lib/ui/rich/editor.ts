@@ -180,10 +180,10 @@ export function createRichEditor(options: RichEditorOptions) {
 				!transaction.getMeta(FORMULA_ROW) &&
 				formulaCount(transaction.before) > formulaCount(transaction.doc);
 			if (removesFormula) end();
-			if (!editing) {
-				editing = true;
-				options.onbeginedit();
-			}
+			editing = true;
+			// Every time: the store's session can be closed from elsewhere while this field is
+			// still being typed in. The field's `EditRun` ignores it while its own is open.
+			options.onbeginedit();
 			lastEmitted = markdown;
 			options.onchange(markdown);
 			if (removesFormula) end();

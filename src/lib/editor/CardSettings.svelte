@@ -15,7 +15,6 @@
 	 * `SettingsNav` lists down the left from Metodik up. It renders those tables rather
 	 * than keeping a second opinion about either.
 	 */
-	import type { Snippet } from 'svelte';
 	import type { BlockV2, CourseV2, LessonBlockBinding } from '$lib/domain/schema';
 	import Modal from '$lib/ui/Modal.svelte';
 	import Button from '$lib/ui/Button.svelte';
@@ -136,35 +135,45 @@
 {#snippet pane(id: string)}
 	{#if id === 'main'}
 		<div class="main">
-			<FieldGroup fields={inSection('main')} {read} write={set} />
+			<FieldGroup fields={inSection('main')} at={{ blockId: block.block_id }} {read} write={set} />
 		</div>
 	{:else if id === 'ladder'}
 		<p class="note">Použije se u kroků, které nemají nápovědu vlastní.</p>
-		<FieldGroup fields={inSection('ladder')} {read} write={set} />
+		<FieldGroup fields={inSection('ladder')} at={{ blockId: block.block_id }} {read} write={set} />
 	{:else if id === 'topics'}
 		<h4>Dovednosti</h4>
 		<TopicPicker {block} />
 		<h4 class="apart">Zařazení karty</h4>
 		<ConceptsEditor {block} />
 		<CompetencyEditor {block} />
-		<FieldGroup fields={inSection('topics')} {read} write={set} />
+		<FieldGroup fields={inSection('topics')} at={{ blockId: block.block_id }} {read} write={set} />
 	{:else if id === 'review'}
 		{#if reviewNote}<p class="note">{reviewNote}</p>{/if}
 		<h4>Kdy se karta vrací</h4>
-		<FieldGroup fields={reviewPlan} {read} write={set} />
+		<FieldGroup fields={reviewPlan} at={{ blockId: block.block_id }} {read} write={set} />
 		<h4 class="apart">Výchozí odhad paměti</h4>
-		<FieldGroup fields={reviewStart} {read} write={set} />
+		<FieldGroup fields={reviewStart} at={{ blockId: block.block_id }} {read} write={set} />
 	{:else if id === 'followup'}
 		<PrerequisiteEditor {doc} {block} />
-		<FieldGroup fields={inSection('followup')} {read} write={set} />
+		<FieldGroup
+			fields={inSection('followup')}
+			at={{ blockId: block.block_id }}
+			{read}
+			write={set}
+		/>
 	{:else if id === 'lesson'}
-		<FieldGroup fields={bindingFields} read={readBinding} write={setBinding} />
+		<FieldGroup
+			fields={bindingFields}
+			at={{ lessonId, blockId: block.block_id }}
+			read={readBinding}
+			write={setBinding}
+		/>
 	{:else if id === 'meta'}
 		<div class="row">
 			<span class="label">Identifikátor</span>
 			<code>{block.block_id}</code>
 		</div>
-		<FieldGroup fields={inSection('meta')} {read} write={set} />
+		<FieldGroup fields={inSection('meta')} at={{ blockId: block.block_id }} {read} write={set} />
 	{/if}
 {/snippet}
 
@@ -180,8 +189,7 @@
 	/>
 {/snippet}
 
-{#snippet actions(notice: Snippet)}
-	{@render notice()}
+{#snippet actions()}
 	<Button variant="secondary" onclick={onclose}>Hotovo</Button>
 {/snippet}
 

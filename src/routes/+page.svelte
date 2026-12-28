@@ -31,7 +31,7 @@
 	import { DocStore } from '$lib/state/doc-store.svelte';
 	import { ai } from '$lib/state/ai.svelte';
 	import { aiPanel } from '$lib/state/ai-panel.svelte';
-	import { setStepView, setStore, setVersions } from '$lib/ui/context';
+	import { setNotices, setStepView, setStore, setVersions } from '$lib/ui/context';
 	import { StepView } from '$lib/state/step-view.svelte';
 	import { VersionStore } from '$lib/state/versions/version-store.svelte';
 	import { BrowserBackend } from '$lib/state/versions/browser';
@@ -51,7 +51,7 @@
 	import { importOver, pasteBlock, pasteStep, setField } from '$lib/domain/commands';
 	import { withStarter } from '$lib/domain/starter';
 	import { fromClipboard, toClipboard } from '$lib/domain/clipboard';
-	import { notices } from '$lib/state/notice.svelte';
+	import { pageNotices as notices } from '$lib/state/notice.svelte';
 	import { firstField, focusSelectedCard } from '$lib/ui/focus-after';
 	import { tick } from 'svelte';
 	import { importCourseJson, emptyCourse, ParseError, summariseIssues } from '$lib/domain/document';
@@ -69,6 +69,7 @@
 	const restorePictures = () => void restoreShown(store.source);
 	store.onstep = restorePictures;
 	setStore(store);
+	setNotices(notices);
 	setStepView(new StepView());
 	/**
 	 * The open course's version history (`state/versions/`). Loaded whenever the
@@ -620,7 +621,7 @@
 	 */
 	function oncopy(event: ClipboardEvent) {
 		if (event.defaultPrevented || event.clipboardData === null || card === undefined) return;
-		if (notices.modals > 0) return;
+		if (notices.covered) return;
 		const target = event.target;
 		// A formula field copies its own selection, from inside its shadow root.
 		if (target instanceof Element && target.closest('math-field') !== null) return;
@@ -639,7 +640,7 @@
 	 * else on the clipboard is pasted by the field as before.
 	 */
 	async function onpaste(event: ClipboardEvent) {
-		if (event.defaultPrevented || notices.modals > 0) return;
+		if (event.defaultPrevented || notices.covered) return;
 		const copied = fromClipboard(event.clipboardData?.getData('text/plain') ?? '');
 		if (copied === null) return;
 		event.preventDefault();
@@ -812,60 +813,68 @@
 					v seznamu vlevo — bez karty žák v lekci nic neuvidí.
 				</p>
 			{:else}
-				<header class="card-head">
-					<!--
-                        A card in a lesson is named by the tree and the heading below, so
-                        there is nothing to say above it. The one thing worth saying is
-                        that no lesson holds it.
-                    -->
-					{#if orphaned}
-						<p class="crumb">
-							<span class="warn">Karta mimo lekce — žák se k ní nedostane</span>
-						</p>
-					{/if}
-					<!--
-						The card's heading is the field that names it. It was read-only text
-						derived from the first line of the card, which is why a card with a
-						paragraph of content showed up in the tree as a truncated sentence
-						with no way to shorten it. The placeholder is that derived name, so
-						an empty field still says what the card is called today and clearing
-						the field visibly returns to it — `FocusField` emits `undefined` for
-						an empty value, so clearing deletes the key rather than writing "".
-					-->
-					<h1>
-						<FocusField
-							label={nameSpec?.label ?? 'Název karty'}
-							value={card.name}
-							ref={{ blockId: card.block_id, field: 'name' }}
-							placeholder={derivedBlockName(card, 70, cardPosition)}
-							placeholderKind="stand-in"
-							density="compact"
-							onchange={(v) =>
-								store.apply((d) =>
-									setField(
-										d,
-										{
-											blockId: card.block_id,
-											field: 'name'
-										},
-										v
-									)
-								)}
-						/>
-					</h1>
-					<!-- Out of flow: it appears over what is below, so focusing the title moves nothing. -->
-					<p class="card-head-hint">{nameSpec?.hint}</p>
-				</header>
+				<!--
+					A card is a place of its own: another card, or another course's card with the
+					same id, gets new fields. Step ids repeat from card to card (`s1`), so without
+					the key a field went on under the next card with the last one's message, open
+					picker and picture on its way.
+				-->
+				{#key `${doc.course_id}/${card.block_id}`}
+					<header class="card-head">
+						<!--
+	                        A card in a lesson is named by the tree and the heading below, so
+	                        there is nothing to say above it. The one thing worth saying is
+	                        that no lesson holds it.
+	                    -->
+						{#if orphaned}
+							<p class="crumb">
+								<span class="warn">Karta mimo lekce — žák se k ní nedostane</span>
+							</p>
+						{/if}
+						<!--
+							The card's heading is the field that names it. It was read-only text
+							derived from the first line of the card, which is why a card with a
+							paragraph of content showed up in the tree as a truncated sentence
+							with no way to shorten it. The placeholder is that derived name, so
+							an empty field still says what the card is called today and clearing
+							the field visibly returns to it — `FocusField` emits `undefined` for
+							an empty value, so clearing deletes the key rather than writing "".
+						-->
+						<h1>
+							<FocusField
+								label={nameSpec?.label ?? 'Název karty'}
+								value={card.name}
+								ref={{ blockId: card.block_id, field: 'name' }}
+								placeholder={derivedBlockName(card, 70, cardPosition)}
+								placeholderKind="stand-in"
+								density="compact"
+								onchange={(v) =>
+									store.apply((d) =>
+										setField(
+											d,
+											{
+												blockId: card.block_id,
+												field: 'name'
+											},
+											v
+										)
+									)}
+							/>
+						</h1>
+						<!-- Out of flow: it appears over what is below, so focusing the title moves nothing. -->
+						<p class="card-head-hint">{nameSpec?.hint}</p>
+					</header>
 
-				<CardEditor
-					{doc}
-					block={card}
-					{binding}
-					lessonId={orphaned ? undefined : lesson?.lesson_id}
-					onsettings={() => (modal = { kind: 'card', blockId: card.block_id })}
-					onrepairBlock={(blockId) => (repairTarget = { blockId })}
-					onrepairStep={(blockId, stepId) => (repairTarget = { blockId, stepId })}
-				/>
+					<CardEditor
+						{doc}
+						block={card}
+						{binding}
+						lessonId={orphaned ? undefined : lesson?.lesson_id}
+						onsettings={() => (modal = { kind: 'card', blockId: card.block_id })}
+						onrepairBlock={(blockId) => (repairTarget = { blockId })}
+						onrepairStep={(blockId, stepId) => (repairTarget = { blockId, stepId })}
+					/>
+				{/key}
 			{/if}
 		</main>
 

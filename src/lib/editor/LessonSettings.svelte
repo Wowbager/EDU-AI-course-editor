@@ -12,13 +12,12 @@
 	 * reachable only by hovering a sidebar row, and one quiet line that says what is in
 	 * the lesson.
 	 */
-	import type { Snippet } from 'svelte';
 	import type { CourseV2 } from '$lib/domain/schema';
 	import Modal from '$lib/ui/Modal.svelte';
 	import Button from '$lib/ui/Button.svelte';
 	import FieldGroup from '$lib/ui/FieldGroup.svelte';
 	import SettingsNav from '$lib/ui/SettingsNav.svelte';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import { fieldsFor, listsSections, sectionsFor } from '$lib/ui/fields';
 	import { sectionHasIssue, sectionTargeted } from '$lib/ui/settings-target';
 	import { SettingsSearch, setSettingsSearch } from '$lib/ui/settings-search.svelte';
@@ -38,6 +37,7 @@
 	let { doc, lessonId, focusName = false, onclose }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const lesson = $derived(doc.lessons.find((l) => l.lesson_id === lessonId));
 	const totals = $derived(lesson === undefined ? undefined : lessonTotals(lesson, store.index));
 	const didactics = $derived(
@@ -78,7 +78,7 @@
 			return;
 		}
 		armed = false;
-		removeLesson(store, lessonId);
+		removeLesson(store, notices, lessonId);
 		onclose();
 	}
 
@@ -104,7 +104,7 @@
 	{#if lesson !== undefined}
 		{#if id === 'main'}
 			<div class="fields" bind:this={fieldsEl}>
-				<FieldGroup fields={inSection('main')} {read} write={set} />
+				<FieldGroup fields={inSection('main')} at={{ lessonId }} {read} write={set} />
 			</div>
 
 			{#if totals !== undefined}
@@ -135,13 +135,13 @@
 				<dd>{Math.round(didactics.practiceShare * 100)} %</dd>
 			</dl>
 		{:else if id === 'ai'}
-			<FieldGroup fields={inSection('ai')} {read} write={set} />
+			<FieldGroup fields={inSection('ai')} at={{ lessonId }} {read} write={set} />
 		{:else if id === 'meta'}
 			<div class="row">
 				<span class="label">Identifikátor</span>
 				<code>{lesson.lesson_id}</code>
 			</div>
-			<FieldGroup fields={inSection('meta')} {read} write={set} />
+			<FieldGroup fields={inSection('meta')} at={{ lessonId }} {read} write={set} />
 		{/if}
 	{/if}
 {/snippet}
@@ -154,7 +154,7 @@
 	{/if}
 {/snippet}
 
-{#snippet actions(notice: Snippet)}
+{#snippet lessonActions()}
 	<Button
 		variant="ghost"
 		onclick={() => {
@@ -175,11 +175,20 @@
 		<Trash size={16}></Trash>
 		{armed ? 'Opravdu smazat? Klikni znovu' : 'Smazat'}
 	</Button>
-	{@render notice()}
+{/snippet}
+
+{#snippet actions()}
 	<Button variant="secondary" onclick={onclose}>Hotovo</Button>
 {/snippet}
 
-<Modal title="Nastavení lekce" size={list ? 'l' : 'm'} {onclose} children={body} footer={actions} />
+<Modal
+	title="Nastavení lekce"
+	size={list ? 'l' : 'm'}
+	{onclose}
+	children={body}
+	footerStart={lessonActions}
+	footer={actions}
+/>
 
 <style>
 	.fields {

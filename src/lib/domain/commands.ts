@@ -22,6 +22,8 @@ import type {
 	StepType
 } from './schema';
 import type { Ref } from './ref';
+import { canEditVisually, parseMarkdown, serializeMarkdown } from './markdown';
+import { ALWAYS_MARKDOWN, text as textNode, type MarkdownDialect } from './markdown/doc';
 import { lessonLabel } from './naming';
 import { deepCopy } from './clone';
 import { MEMBERS_KEY, membersOf } from './card-view';
@@ -140,35 +142,76 @@ export function setField(doc: CourseV2, ref: Ref, value: unknown): CommandResult
 	}
 
 	const apply = <T extends object>(node: T): T => deepSet(node, field.split('.'), value) as T;
-	const description = `Změna pole ${field}`;
+	return { doc: mapAt(doc, ref, apply), ref, description: `Změna pole ${field}` };
+}
 
-	if (ref.optionId !== undefined && ref.blockId !== undefined && ref.stepId !== undefined) {
-		return {
-			doc: mapOption(doc, ref.blockId, ref.stepId, ref.optionId, apply),
-			ref,
-			description
-		};
-	}
-	if (ref.stepId !== undefined && ref.blockId !== undefined) {
-		return { doc: mapStep(doc, ref.blockId, ref.stepId, apply), ref, description };
-	}
-	if (ref.lessonId !== undefined && ref.blockId !== undefined) {
-		return {
-			doc: mapLesson(doc, ref.lessonId, (lesson) => ({
-				...lesson,
-				blocks: lesson.blocks.map((b) => (b.block_id === ref.blockId ? apply(b) : b))
-			})),
-			ref,
-			description
-		};
-	}
-	if (ref.blockId !== undefined) {
-		return { doc: mapBlock(doc, ref.blockId, apply), ref, description };
-	}
-	if (ref.lessonId !== undefined) {
-		return { doc: mapLesson(doc, ref.lessonId, apply), ref, description };
-	}
-	return { doc: apply(doc), ref, description };
+/** The node a ref addresses, whatever its level, changed by `apply`. */
+function mapAt(doc: CourseV2, ref: Ref, apply: <T extends object>(node: T) => T): CourseV2 {
+	if (ref.optionId !== undefined && ref.blockId !== undefined && ref.stepId !== undefined)
+		return mapOption(doc, ref.blockId, ref.stepId, ref.optionId, apply);
+	if (ref.stepId !== undefined && ref.blockId !== undefined)
+		return mapStep(doc, ref.blockId, ref.stepId, apply);
+	if (ref.lessonId !== undefined && ref.blockId !== undefined)
+		return mapLesson(doc, ref.lessonId, (lesson) => ({
+			...lesson,
+			blocks: lesson.blocks.map((b) => (b.block_id === ref.blockId ? apply(b) : b))
+		}));
+	if (ref.blockId !== undefined) return mapBlock(doc, ref.blockId, apply);
+	if (ref.lessonId !== undefined) return mapLesson(doc, ref.lessonId, apply);
+	return apply(doc);
+}
+
+/**
+ * A picture at the end of the text `ref` addresses: for one whose upload ended after the
+ * teacher had left the field it was pasted into. The document comes back as it is when
+ * that text's place is gone.
+ */
+export function appendPicture(
+	doc: CourseV2,
+	ref: Ref & { field: string },
+	src: string,
+	dialect: MarkdownDialect
+): CommandResult {
+	const path = ref.field.split('.');
+	let placed = false;
+	const next = mapAt(doc, ref, (node) => {
+		placed = true;
+		const text = path.reduce<unknown>(
+			(at, key) => (at as Record<string, unknown> | undefined)?.[key],
+			node
+		);
+		return deepSet(
+			node,
+			path,
+			withPicture(typeof text === 'string' ? text : '', src, dialect)
+		) as typeof node;
+	});
+	// The teacher is somewhere else and stays there; an undo shows them what it took back.
+	return { doc: placed ? next : doc, undoRef: ref, description: 'Obrázek vložen' };
+}
+
+/**
+ * Written the way the visual editor writes it, because a picture turns a plain text into
+ * Markdown and `2*3*4` then has to be escaped. A text that editor cannot hold is left as
+ * it is, with the picture after it.
+ */
+function withPicture(before: string, src: string, dialect: MarkdownDialect): string {
+	const picture = `![](${src})`;
+	if (before.trim() === '') return picture;
+	if (!canEditVisually(before, dialect))
+		return `${before.trimEnd()}${dialect.inline ? ' ' : '\n\n'}${picture}`;
+	const root = parseMarkdown(before, dialect).doc;
+	const [image] = parseMarkdown(picture, ALWAYS_MARKDOWN).doc.content ?? [];
+	const blocks = root.content ?? [];
+	const last = blocks.at(-1);
+	const content =
+		dialect.inline && last !== undefined
+			? [
+					...blocks.slice(0, -1),
+					{ ...last, content: [...(last.content ?? []), textNode(' '), ...(image.content ?? [])] }
+				]
+			: [...blocks, image];
+	return serializeMarkdown({ ...root, content }, dialect);
 }
 
 function mapOption(

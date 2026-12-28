@@ -26,18 +26,21 @@
 	import Toggle from './Toggle.svelte';
 	import Segmented from './Segmented.svelte';
 	import { formatDateTimeCs } from '$lib/domain/format-date';
+	import type { Ref } from '$lib/domain/ref';
 	import { hintFor, type FieldSpec } from './fields';
 	import { useSettingsSearch } from './settings-search.svelte';
 
 	interface Props {
 		fields: FieldSpec[];
+		/** What the fields belong to; with a `field`, their paths start under it. */
+		at: Ref;
 		/** Current value at a path, already resolved by the owning editor. */
 		read: (path: string) => unknown;
 		write: (path: string, value: unknown) => void;
 		/** Codes of validation issues to mark, keyed by path. */
 		invalid?: (path: string) => boolean;
 	}
-	let { fields, read, write, invalid }: Props = $props();
+	let { fields, at, read, write, invalid }: Props = $props();
 
 	/** The dialog's search, if it has one: a field it found is marked. */
 	const search = useSettingsSearch();
@@ -48,6 +51,11 @@
 	/** A select's chosen option as the document stores it. */
 	const stored = (spec: FieldSpec, option: string): unknown =>
 		spec.numeric ? Number(option) : spec.boolean ? option === 'true' : option;
+
+	const homeOf = (path: string): Ref => ({
+		...at,
+		field: at.field === undefined ? path : `${at.field}.${path}`
+	});
 
 	const asText = (value: unknown): string | undefined =>
 		value === undefined || value === null ? undefined : String(value);
@@ -149,6 +157,7 @@
 						dialect={spec.markdown === 'always' ? ALWAYS_MARKDOWN : SNIFFED}
 						emptyText={spec.default === undefined ? 'nevyplněno' : `výchozí ${spec.default}`}
 						ref={spec.ref}
+						home={homeOf(spec.path)}
 						describedby={hint ? hintId(spec) : undefined}
 						invalid={invalid?.(spec.path) === true}
 						onchange={(v) => write(spec.path, v)}

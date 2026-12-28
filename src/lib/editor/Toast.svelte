@@ -1,28 +1,22 @@
 <script lang="ts">
 	/**
-	 * The editor's one notice (`state/notice.svelte.ts`), drawn by the page, or by the
-	 * open modal dialog while there is one (`notices.modals`).
+	 * The notice of the place this is drawn in: the page, or a dialog (`Modal`). Which
+	 * notice that is, and when it waits, is `state/notice.svelte.ts`.
 	 *
 	 * The live region is always in the page and the notice comes into it, because a
 	 * screen reader announces a change inside a region that is already there and does
 	 * not announce a region that appears with its text.
 	 */
-	import { notices } from '$lib/state/notice.svelte';
-	import { useStore } from '$lib/ui/context';
-
-	interface Props {
-		/** Drawn inside a modal dialog, which is then the only place it can be clicked. */
-		inModal?: boolean;
-	}
-	let { inModal = false }: Props = $props();
+	import { useNotices, useStore } from '$lib/ui/context';
 
 	const store = useStore();
-	const notice = $derived(inModal === notices.modals > 0 ? notices.current : null);
+	const notices = useNotices();
+	const notice = $derived(notices.shown);
 	// Never let a stale notice undo a later, unrelated edit.
 	const undoable = $derived(notice?.entry !== undefined && store.undoStack.at(-1) === notice.entry);
 
 	function undo() {
-		const current = notices.current;
+		const current = notices.shown;
 		if (current === null) return;
 		store.undo();
 		if (current.ref !== undefined) store.selection = current.ref;

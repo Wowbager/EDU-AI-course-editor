@@ -24,7 +24,7 @@
 	import Button from '$lib/ui/Button.svelte';
 	import Segmented from '$lib/ui/Segmented.svelte';
 	import { placeMenu } from '$lib/ui/placement';
-	import { useStore } from '$lib/ui/context';
+	import { useNotices, useStore } from '$lib/ui/context';
 	import { blockTopics, setTopics, type BlockTopic } from '$lib/domain/commands';
 	import {
 		dimensionCount,
@@ -44,6 +44,7 @@
 	let { block }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	const uid = $props.id();
 	const panelId = `skill-picker-${uid}`;
 
@@ -126,6 +127,7 @@
 		const before = countOf(chosen, ':scope > li');
 		withUndoNotice(
 			store,
+			notices,
 			'Dovednost odebrána.',
 			() => commit(topics.filter((t) => t.dimensionIndex !== index)),
 			{ lessonId: store.selection?.lessonId, blockId: block.block_id }

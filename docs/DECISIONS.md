@@ -2013,7 +2013,8 @@ instead of ending in an ellipsis. Its other findings are OPEN-PROBLEMS #43.
 **A notice raised in a dialog is drawn in the dialog.** A modal makes the rest of the page
 inert, so the „Vrátit zpět“ of a skill removed in Nastavení karty showed behind the
 backdrop and could not be clicked. `Modal` now counts itself open (`notices.modals`) and
-draws the notice inside; the page's slot stays empty meanwhile.
+draws the notice inside; the page's slot stays empty meanwhile. *Changed in Round 45:* only
+a notice raised in that dialog.
 
 *Rejected:* hover-only removal inside the dialogs, which the brief's "actions on hover"
 suggested: a row of settings is not running content, and a delete the owner could not
@@ -2190,7 +2191,8 @@ footer renders it left of its buttons (`{@render notice()}`): empty space that i
 there, with the toast made no taller than the buttons so the footer does not jump. It is
 the same `Toast inModal` as before (`notices.modals`), so a notice raised in a dialog is
 still clickable. A dialog without a footer keeps the old floating position. The course
-dialog gets the footer with "Hotovo" (point 10).
+dialog gets the footer with "Hotovo" (point 10). *Changed in Round 45:* `Modal` draws the
+slot itself; a footer no longer has to.
 
 Rejected: greyed or locked sections for the hidden modes (a list of things you cannot
 use, in the dialog of the teacher who has no use for them yet); a banner at the top of the
@@ -3401,6 +3403,33 @@ The owner left the decisions that do not shape what a teacher sees to best pract
 - **An empty skill vector is no vector** in validation, as in the app. The file keeps its `[]`.
 - **The `fsrs.initial_*` names stay.** The format spec, the admin and its courses write them;
   only the app reads `stability` and `difficulty`, so the app is the side to change.
+
+## Round 45 — a notice belongs to the place that raised it; a card's fields are its own
+
+„Lekce smazána“ showed in the footer of Nastavení karty, because `Modal` drew whatever
+notice there was while it was open. The same rule hid the notice under a dialog whose
+footer forgot the slot (Stáhnout) and drew it twice in a pile of two.
+
+**A place owns its notices.** The page and each `Modal` have their own `Notices`, and a
+component gets the right one from context (`useNotices()`). Only the top place shows its
+notice. Under a dialog a notice waits with its clock stopped; a closing dialog leaves its
+notice to the place beneath, unless that has a newer one. Opening another course clears them all. The AI queue and the
+backpack speak as the page, whatever dialog is open.
+
+**No list of combinations to test.** `notice.test.ts` runs every short sequence of
+opening, closing and saying against that rule, and `notice-places.test.ts` fails on a
+dialog not made by `Modal`, on a second place that draws notices, and on a component that
+raises one without its place.
+
+*Rejected:* giving a notice to the dialog that happens to be open when it is raised, with
+no context: an AI card finished meanwhile would land in it. *Rejected:* dropping the
+page's notice when a dialog opens: its „Vrátit zpět“ would go with it.
+
+**A card's fields are remade for each card** (`{#key}` in `+page.svelte`). Step ids repeat
+from card to card, so a field went on under the next one: with the last card's „Vyber jen
+jeden obrázek.“, and with its upload, which put the picture into the wrong card. A
+picture whose upload ends after its field is gone goes to the end of the text it was
+pasted into (`appendPicture`), and a failure is said in a notice.
 
 ## Round 46 — a table is edited on the table
 

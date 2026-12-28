@@ -34,12 +34,11 @@
 	import Menu from '$lib/ui/Menu.svelte';
 	import MenuItem from '$lib/ui/MenuItem.svelte';
 	import MenuSeparator from '$lib/ui/MenuSeparator.svelte';
-	import { notices } from '$lib/state/notice.svelte';
 	import { backpack } from '$lib/state/backpack.svelte';
 	import type { Ref } from '$lib/domain/ref';
 	import FocusField from '$lib/ui/FocusField.svelte';
 	import StepEditor from './StepEditor.svelte';
-	import { useStepView, useStore } from '$lib/ui/context';
+	import { useStepView, useNotices, useStore } from '$lib/ui/context';
 	import { uniqueKeys } from '$lib/ui/keys';
 	import { counted } from '$lib/domain/plural';
 	import { cardSettingsSummary } from '$lib/ui/fields';
@@ -95,8 +94,9 @@
 	let { doc, block, binding, lessonId, onsettings, onrepairBlock, onrepairStep }: Props = $props();
 
 	const store = useStore();
+	const notices = useNotices();
 	// The same actions the rail and the tree call (`card-actions.ts`).
-	const actions = cardActions(store, {
+	const actions = cardActions(store, notices, {
 		onsettings: () => onsettings(),
 		onrepair: (blockId) => onrepairBlock(blockId)
 	});
@@ -442,7 +442,14 @@
 			<Settings size={16}></Settings>
 		</Button>
 		<Menu label="Další akce s kartou" icon={Ellipsis} placement="bottom-end">
-			<MenuItem icon={Copy} onclick={() => actions.duplicate(block.block_id, lessonId)}>
+			<MenuItem
+				icon={Copy}
+				onclick={() => {
+					actions.duplicate(block.block_id, lessonId);
+					// The copy has fields of its own; the ⋯ that had the focus went with this card's.
+					void focusSelectedCard();
+				}}
+			>
 				Duplikovat kartu
 			</MenuItem>
 			{#if fillState === 'partial'}

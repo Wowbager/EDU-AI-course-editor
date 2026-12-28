@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { XCircle } from '@lucide/svelte';
 	import Toast from '$lib/editor/Toast.svelte';
-	import { notices } from '$lib/state/notice.svelte';
+	import { setNotices, useNotices } from './context';
 
 	/**
 	 * A real modal: focus goes in, Escape and the backdrop get you out, and the page
@@ -23,10 +23,16 @@
 		/** `l` for the settings panels, which are two columns of fields. */
 		size?: 'm' | 'l';
 		children: import('svelte').Snippet;
-		/** Gets the notice's slot as its argument and must render it (`{@render notice()}`). */
-		footer?: import('svelte').Snippet<[import('svelte').Snippet]>;
+		/** The buttons at the right of the footer. The dialog's notice is drawn left of them. */
+		footer?: import('svelte').Snippet;
+		/** Buttons at the left of the footer, before the notice. */
+		footerStart?: import('svelte').Snippet;
 	}
-	let { title, onclose, size = 'm', children, footer }: Props = $props();
+	let { title, onclose, size = 'm', children, footer, footerStart }: Props = $props();
+
+	/** What is raised by anything drawn in this dialog is said in this dialog. */
+	const notices = useNotices().dialog();
+	setNotices(notices);
 
 	let dialog = $state<HTMLDialogElement | null>(null);
 
@@ -39,10 +45,10 @@
 		// effect. What that code reads and writes is its own business: tracked here, a
 		// text field counting its transactions would rerun the opening without end.
 		untrack(() => element.showModal());
-		// Counted without being read: the effect must not rerun because the count moved.
-		untrack(() => (notices.modals += 1));
+		// Untracked: the effect must not rerun because another dialog opened.
+		const close = untrack(() => notices.open());
 		return () => {
-			untrack(() => (notices.modals -= 1));
+			untrack(close);
 			if (element.open) element.close();
 			if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
 		};
@@ -80,8 +86,12 @@
 			{@render children()}
 		</div>
 
-		{#if footer}
-			<footer>{@render footer(notice)}</footer>
+		{#if footer || footerStart}
+			<footer>
+				{@render footerStart?.()}
+				{@render notice()}
+				{@render footer?.()}
+			</footer>
 		{:else}
 			<div class="float">{@render notice()}</div>
 		{/if}
@@ -90,7 +100,7 @@
 
 {#snippet notice()}
 	<div class="notice">
-		<Toast inModal />
+		<Toast />
 	</div>
 {/snippet}
 
