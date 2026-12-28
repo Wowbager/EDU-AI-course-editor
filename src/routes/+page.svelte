@@ -34,8 +34,8 @@
 	import { StepView } from '$lib/state/step-view.svelte';
 	import { VersionStore } from '$lib/state/versions/version-store.svelte';
 	import { BrowserBackend } from '$lib/state/versions/browser';
-	import { ServerBackend, workspaceKey } from '$lib/state/versions/server';
-	import { browser } from '$app/environment';
+	import { ServerBackend, workspaceKey } from '$lib/state/versions/server-backend';
+	import { browser } from '$app/env';
 	import Sidebar from '$lib/editor/Sidebar.svelte';
 	import Topbar from '$lib/editor/Topbar.svelte';
 	import CardEditor from '$lib/editor/CardEditor.svelte';
@@ -697,7 +697,7 @@
 		}}
 	/>
 	{#if recovery?.message}
-		<div class="recovery" class:stuck={recoveryStuck} role="status">
+		<div class={['recovery', { stuck: recoveryStuck }]} role="status">
 			<p>
 				{recovery.message}
 			</p>
@@ -727,7 +727,7 @@
 		<ValidationPanel onclose={() => (showValidation = false)} />
 	{/if}
 
-	<div class="columns" class:settled>
+	<div class={['columns', { settled }]}>
 		<Sidebar
 			{doc}
 			activeLessonId={lesson?.lesson_id}
@@ -872,7 +872,7 @@
 		/>
 
 		<!-- Over the editor column, bottom left: where the eye is after clicking a card. -->
-		<div class="toast-slot" class:folded={sidebarCollapsed}>
+		<div class={['toast-slot', { folded: sidebarCollapsed }]}>
 			<Toast />
 		</div>
 	</div>

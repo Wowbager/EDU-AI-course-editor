@@ -16,7 +16,7 @@ import {
 	type MaterialFile,
 	type Section
 } from '$lib/domain/materials';
-import { workspaceKey } from '$lib/state/versions/server';
+import { workspaceKey } from '$lib/state/versions/server-backend';
 
 export interface Reading {
 	id: number;

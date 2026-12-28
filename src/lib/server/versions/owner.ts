@@ -2,7 +2,7 @@
  * Who a version belongs to.
  *
  * There is no login yet (docs/DECISIONS.md, "Still open" 3). Until there is, the
- * owner is a random key this browser made (`state/versions/server.ts`), sent in a
+ * owner is a random key this browser made (`state/versions/server-backend.ts`), sent in a
  * header, and the server keeps only its SHA-256 — the key itself is never written
  * down here, so the data directory cannot be used to impersonate anyone.
  *

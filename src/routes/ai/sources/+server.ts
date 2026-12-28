@@ -8,8 +8,8 @@
  * request (`domain/source-assign.ts`). Same provider, key and limits as the other AI
  * routes (`server/ai/limits.ts`).
  */
-import { env } from '$env/dynamic/private';
-import { error, json } from '@sveltejs/kit';
+import { env } from '$lib/server/env';
+import { error } from '@sveltejs/kit';
 import { MAX_MATERIALS_CHARS } from '$lib/domain/authoring';
 import { sourcesRequestSchema } from '$lib/domain/source-assign';
 import { isConfigured, readAiConfig } from '$lib/server/ai/config';
@@ -44,7 +44,7 @@ export const POST: RequestHandler = async (event) => {
 	const limits = sharedLimits(config);
 	const verdict = limits.check(who);
 	if (!verdict.ok)
-		return json(
+		return Response.json(
 			{ reason: verdict.reason },
 			{ status: 429, headers: { 'retry-after': String(verdict.retryAfterSeconds) } }
 		);
@@ -53,7 +53,7 @@ export const POST: RequestHandler = async (event) => {
 		const cards = await assignSources(parsed.data, completer(config), (tokens) =>
 			limits.record(who, tokens)
 		);
-		return json({ status: 'ok', cards }, NO_STORE);
+		return Response.json({ status: 'ok', cards }, NO_STORE);
 	} catch (e) {
 		if (!(e instanceof ProviderError)) throw e;
 		console.error('[ai] provider call failed:', e.kind, e.message);

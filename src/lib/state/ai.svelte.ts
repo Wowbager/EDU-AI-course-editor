@@ -26,7 +26,7 @@ import {
 } from '$lib/domain/lesson-writing';
 import type { PlanRequest } from '$lib/domain/plan';
 import { outlineEventSchema, type OutlineEvent, type OutlineRequest } from '$lib/domain/outline';
-import { workspaceKey } from '$lib/state/versions/server';
+import { workspaceKey } from '$lib/state/versions/server-backend';
 import { picturesFor, renderMaterials } from '$lib/domain/materials';
 import { imageAddress } from '$lib/api/images';
 import { usableSources, type Assigned, type SourcesRequest } from '$lib/domain/source-assign';

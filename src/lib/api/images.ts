@@ -1,7 +1,7 @@
 /**
  * Client helpers for the image upload and gallery endpoints.
  *
- * The owner is this browser's workspace key (`state/versions/server.ts`), sent as
+ * The owner is this browser's workspace key (`state/versions/server-backend.ts`), sent as
  * `x-editor-workspace`, the same header the version store uses.
  *
  * A failure is thrown as an `ImageRequestError` that says only which kind it was. What
@@ -10,7 +10,7 @@
  */
 import type { ImageMeta } from '$lib/server/images/files';
 import { IMAGE_PROBLEM_TEXT, imageProblem, type ImageProblem } from '$lib/images/limits';
-import { workspaceKey } from '$lib/state/versions/server';
+import { workspaceKey } from '$lib/state/versions/server-backend';
 import { shrinkForUpload } from '$lib/images/shrink';
 
 export type { ImageMeta };

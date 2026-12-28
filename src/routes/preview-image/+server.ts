@@ -32,7 +32,7 @@
  * function for both keeps there from being two different definitions of "safe
  * enough to stream to a browser".
  */
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/env';
 import { fetchImageSafely } from '$lib/server/image-fetch-guard';
 import { UNTRUSTED_FILE_HEADERS } from '$lib/server/untrusted';
 import { clientOf } from '$lib/server/ip';

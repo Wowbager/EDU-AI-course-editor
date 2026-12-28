@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sectionsOf, type MaterialFile } from '$lib/domain/materials';
 import { materials } from './materials.svelte';
 
-vi.mock('$lib/state/versions/server', () => ({ workspaceKey: () => 'k'.repeat(43) }));
+vi.mock('$lib/state/versions/server-backend', () => ({ workspaceKey: () => 'k'.repeat(43) }));
 
 // Reading is held by the test, which decides when a file is done being read.
 let finishReading: ((file: MaterialFile) => void) | undefined;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$env/dynamic/private', () => ({ env: { AI_PROVIDER: 'fake' } }));
+vi.mock('$lib/server/env', () => ({ env: { AI_PROVIDER: 'fake' } }));
 vi.mock('$lib/server/versions/http', () => ({ ownerOf: () => 'budget-owner' }));
 
 let fail: false | 'busy' | 'failed' = false;

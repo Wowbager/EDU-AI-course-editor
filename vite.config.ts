@@ -25,6 +25,9 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
+			// SvelteKit 3 has `#lib` instead; `$lib` stays rather than touch every import.
+			alias: { $lib: 'src/lib' },
+
 			// adapter-node, to match how the Flutter app is deployed (plan §2).
 			adapter: adapter()
 		})

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { OutlineRequest } from '$lib/domain/outline';
 
-vi.mock('$env/dynamic/private', () => ({ env: { AI_PROVIDER: 'fake' } }));
+vi.mock('$lib/server/env', () => ({ env: { AI_PROVIDER: 'fake' } }));
 vi.mock('$lib/server/versions/http', () => ({ ownerOf: () => 'owner' }));
 
 let signalSeen: AbortSignal | undefined;

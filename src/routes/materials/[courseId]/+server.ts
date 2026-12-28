@@ -5,7 +5,7 @@
  *   GET  /materials/:courseId   the files read so far, with their sections
  *   POST /materials/:courseId   store one file the browser has read
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { ownerOf } from '$lib/server/versions/http';
 import { VersionError } from '$lib/server/versions/files';
 import { MAX_FILE_BODY_BYTES } from '$lib/server/materials/files';
@@ -18,7 +18,7 @@ const NO_STORE = { headers: { 'cache-control': 'no-store' } };
 
 async function answer<T>(work: () => Promise<T>) {
 	try {
-		return json(await work(), NO_STORE);
+		return Response.json(await work(), NO_STORE);
 	} catch (e) {
 		if (e instanceof VersionError) error(e.status, e.message);
 		throw e;

@@ -46,7 +46,7 @@ document produced in teacher mode must never need repair in author mode.
 
 ## 2. Stack
 
-**SvelteKit 2 + Svelte 5 (runes) + TypeScript + Vite.** This is a good fit here specifically because
+**SvelteKit 3 + Svelte 5 (runes) + TypeScript + Vite.** This is a good fit here specifically because
 the editor does not render course content: markdown, LaTeX, media and branching are all handled by the
 embedded Flutter player, which removes the usual ecosystem argument for React. What is left is form
 state, a tree, drag-reordering and a validation panel, all of which Svelte does with less ceremony.

@@ -1,8 +1,8 @@
 /**
  * AI provider settings, read from the environment.
  *
- * `readAiConfig` is a pure function of an env record so tests need no `$env`. The route
- * passes `$env/dynamic/private`.
+ * `readAiConfig` is a pure function of an env record so tests need no server. The route
+ * passes `server/env.ts`; a setting read here is also declared in `src/env.ts`.
  *
  *   AI_PROVIDER   openrouter (default) | deepseek | fake
  *   AI_API_KEY    the provider's key; without one the editor offers no AI

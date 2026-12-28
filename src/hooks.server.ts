@@ -3,7 +3,7 @@
  * itself, a response is the type it says, and a link out does not carry the page's path.
  * The player (`/player/`) is served beside it and sends its own (`nginx.conf`).
  */
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 export const SECURITY_HEADERS = {
 	'x-content-type-options': 'nosniff',

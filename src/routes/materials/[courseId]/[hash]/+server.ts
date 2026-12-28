@@ -1,7 +1,7 @@
 /**
  *   DELETE /materials/:courseId/:hash   take one file out of the course's materials
  */
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { ownerOf } from '$lib/server/versions/http';
 import { VersionError } from '$lib/server/versions/files';
 import { materialFiles } from '$lib/server/materials/instance';
@@ -15,5 +15,5 @@ export const DELETE: RequestHandler = async ({ request, params }) => {
 		if (e instanceof VersionError) error(e.status, e.message);
 		throw e;
 	}
-	return json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
+	return Response.json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
 };
