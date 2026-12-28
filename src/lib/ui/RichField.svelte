@@ -784,6 +784,7 @@
 						aria-pressed={active('heading')}
 						title="Nadpis (napiš ## a mezeru)"
 						aria-label="Nadpis"
+						disabled={inTable}
 						onmousedown={keepFocus}
 						onclick={() => run((c) => c.toggleHeading({ level: 2 }).run())}
 						><Heading size={16} /></button
@@ -793,6 +794,7 @@
 						class={['tool', { on: list !== 'none' }]}
 						title={LIST_STEPS[list].title}
 						aria-label={LIST_STEPS[list].label}
+						disabled={inTable}
 						onmousedown={keepFocus}
 						onclick={cycleList}
 						>{#if list === 'ordered'}<ListOrdered size={16} />{:else}<List size={16} />{/if}</button
@@ -803,6 +805,7 @@
 						aria-pressed={active('blockquote')}
 						title="Citace (napiš > a mezeru)"
 						aria-label="Citace"
+						disabled={inTable}
 						onmousedown={keepFocus}
 						onclick={() => run((c) => c.toggleBlockquote().run())}
 						><span class="quote-glyph" aria-hidden="true">„“</span></button

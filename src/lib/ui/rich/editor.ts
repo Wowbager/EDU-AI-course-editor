@@ -16,7 +16,6 @@ import { Blockquote } from '@tiptap/extension-blockquote';
 import { Heading } from '@tiptap/extension-heading';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { Image } from '@tiptap/extension-image';
-import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import { Slice, type Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection, type Transaction } from '@tiptap/pm/state';
@@ -32,6 +31,7 @@ import { parsePlainText } from '$lib/domain/markdown/parse';
 import { ListInputRules } from './lists';
 import { MathNode } from './math';
 import { IMAGE_URL, cleanPastedHtml, pastedTextIsMarkdown } from './paste';
+import { pasteIntoCell, tableExtensions } from './table';
 
 export interface RichEditorOptions {
 	element: HTMLElement;
@@ -112,7 +112,12 @@ export function createRichEditor(options: RichEditorOptions) {
 				const copied: DocNode = { type: 'doc', content: sliceBlocks(slice) as DocNode[] };
 				return typedText(copied) ?? serializeMarkdown(copied, { sniffed: true });
 			},
-			handlePaste: (_view, event) => takeFiles(event.clipboardData, options),
+			handlePaste: (view, event, slice) =>
+				takeFiles(event.clipboardData, options) ||
+				pasteIntoCell(view, slice, () => {
+					const line = toOneLine({ type: 'doc', content: sliceBlocks(slice) as DocNode[] });
+					return Slice.maxOpen(view.state.schema.nodeFromJSON(line).content);
+				}),
 			handleDrop: (view, event) => {
 				const drop = event as DragEvent;
 				// The picture goes where it was dropped, not where the caret happened to be.
@@ -280,10 +285,7 @@ function extensions(options: RichEditorOptions) {
 					}
 				}),
 				ListInputRules,
-				Table.configure({ resizable: false }),
-				TableRow,
-				TableHeader,
-				TableCell
+				...tableExtensions
 			];
 	return [
 		StarterKit.configure({

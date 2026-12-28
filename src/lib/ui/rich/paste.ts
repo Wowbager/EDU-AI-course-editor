@@ -61,6 +61,12 @@ export function cleanPastedHtml(html: string): string {
 
 	wordLists(parsed);
 
+	// A cell of the app's tables is one line, and has no merged neighbours.
+	body.querySelectorAll('td, th').forEach((cell) => {
+		if (!cell.parentElement?.closest('td, th')) toOneLineCell(cell);
+	});
+	body.querySelectorAll('table').forEach(splitMergedCells);
+
 	// The app styles three heading levels. A heading copied from another field keeps
 	// its own (`data-level`).
 	body.querySelectorAll('h4, h5, h6').forEach((el) => {
@@ -81,8 +87,6 @@ export function cleanPastedHtml(html: string): string {
 					'src',
 					'alt',
 					'title',
-					'colspan',
-					'rowspan',
 					'data-math',
 					'data-latex',
 					'data-display',
@@ -120,6 +124,56 @@ function wordLists(parsed: Document): void {
 		list.appendChild(li);
 		p.remove();
 		previous = list;
+	}
+}
+
+const CELL_BLOCKS =
+	'p, div, ul, ol, li, dl, dt, dd, h1, h2, h3, h4, h5, h6, blockquote, pre, ' +
+	'table, caption, colgroup, thead, tbody, tfoot, tr, td, th';
+
+/** Paragraphs, lists and line breaks inside a cell become spaces; its words and formatting stay. */
+function toOneLineCell(cell: Element): void {
+	cell.querySelectorAll('br, hr').forEach((el) => el.replaceWith(' '));
+	cell.querySelectorAll(CELL_BLOCKS).forEach((el) => {
+		el.before(' ');
+		el.after(' ');
+		unwrap(el);
+	});
+}
+
+/** More than any table a lesson holds; a page may claim `colspan="1000"`. */
+const MAX_SPAN = 30;
+
+/**
+ * A merged cell becomes one cell with its text and empty ones for the rest of its place,
+ * so what follows it stays under its own heading.
+ */
+function splitMergedCells(table: HTMLTableElement): void {
+	const span = (cell: Element, name: string) =>
+		Math.min(Math.max(parseInt(cell.getAttribute(name) ?? '', 10) || 1, 1), MAX_SPAN);
+	const empty = () => table.ownerDocument.createElement('td');
+	/** For each column, how many more rows a cell from above reaches into. */
+	let reaching: number[] = [];
+	for (const row of table.rows) {
+		const next: number[] = [];
+		let column = 0;
+		for (const cell of [...row.cells]) {
+			for (; reaching[column] > 0; column++) {
+				cell.before(empty());
+				next[column] = reaching[column] - 1;
+			}
+			const width = span(cell, 'colspan');
+			const height = span(cell, 'rowspan');
+			for (let i = 0; i < width; i++) {
+				if (i > 0) cell.after(empty());
+				next[column++] = height - 1;
+			}
+		}
+		for (; reaching.slice(column).some((rows) => rows > 0); column++) {
+			row.append(empty());
+			next[column] = Math.max(0, (reaching[column] ?? 0) - 1);
+		}
+		reaching = next;
 	}
 }
 

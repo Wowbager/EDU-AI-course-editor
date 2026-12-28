@@ -182,6 +182,66 @@ const block: fc.Arbitrary<DocNode> = fc.oneof(
 	}
 );
 
+/**
+ * A table cell: one line, whose formulas, code and picture texts may hold the `|` that cuts
+ * a row. Left out are the two spellings a row cannot hold: LaTeX's `\\|` (written `\\Vert`)
+ * and a backslash before a bar in code.
+ */
+const barred = fc
+	.stringMatching(/^[a-z0-9+=\\ |]{1,10}$/)
+	.filter((value) => value.trim() === value && !/(^|[^\\])(\\\\)*\\\|/.test(value));
+const cell = fc
+	.array(
+		fc.oneof(
+			{ weight: 3, arbitrary: line },
+			{
+				weight: 1,
+				arbitrary: barred.map((value): DocNode[] => [
+					{ type: 'math', attrs: { latex: value, display: false } }
+				])
+			},
+			{
+				weight: 1,
+				arbitrary: barred
+					.filter((value) => !value.includes('\\'))
+					.map((value): DocNode[] => [{ type: 'text', text: value, marks: [{ type: 'code' }] }])
+			},
+			{
+				weight: 1,
+				arbitrary: word.map((value): DocNode[] => [
+					{ type: 'image', attrs: { src: 'https://a.cz/x.png', alt: `${value}|b`, title: null } }
+				])
+			}
+		),
+		{ maxLength: 2 }
+	)
+	.map((parts) => {
+		const content: DocNode[] = [];
+		parts.forEach((nodes, i) => {
+			if (i > 0) pushInline(content, { type: 'text', text: ' ' });
+			nodes.forEach((node) => pushInline(content, node));
+		});
+		return content;
+	});
+const table = fc
+	.tuple(fc.integer({ min: 1, max: 3 }), fc.integer({ min: 1, max: 3 }))
+	.chain(([rows, columns]) =>
+		fc.array(fc.array(cell, { minLength: columns, maxLength: columns }), {
+			minLength: rows,
+			maxLength: rows
+		})
+	)
+	.map((rows): DocNode => ({
+		type: 'table',
+		content: rows.map((cells, i) => ({
+			type: 'tableRow',
+			content: cells.map((content) => ({
+				type: i === 0 ? 'tableHeader' : 'tableCell',
+				content: [paragraph(content)]
+			}))
+		}))
+	}));
+
 const document = fc.array(block, { minLength: 1, maxLength: 4 }).map((blocks) => doc(blocks));
 const oneLine = line.map((content) => doc([paragraph(content)]));
 
@@ -238,6 +298,20 @@ describe('what the visual editor writes reads back as the same document', () => 
 				fc.pre(appReadsIt(input, markdown, dialect));
 				expect(read.unsupported, markdown).toEqual([]);
 				expect(sameDoc(read.doc, input), `${markdown}\n${JSON.stringify(read.doc)}`).toBe(true);
+			}),
+			RUNS
+		);
+	});
+
+	it('a table, whatever is in its cells', () => {
+		fc.assert(
+			fc.property(table, block, (input, after) => {
+				const { markdown, read } = roundTrip(doc([input, after]), ALWAYS_MARKDOWN);
+				expect(read.unsupported, markdown).toEqual([]);
+				expect(
+					sameDoc(read.doc, doc([input, after])),
+					`${markdown}\n${JSON.stringify(read.doc)}`
+				).toBe(true);
 			}),
 			RUNS
 		);
