@@ -193,8 +193,8 @@
 				{@render searchField()}
 				<div role="tablist" aria-orientation="vertical" aria-label="Části nastavení">
 					{#each shown as section, index (section.id)}
-						{@const Icon = SECTION_ICONS[section.icon]}
-						{@const selected = section.id === active}
+						{const Icon = $derived(SECTION_ICONS[section.icon])}
+						{const selected = $derived(section.id === active)}
 						<button
 							type="button"
 							role="tab"
@@ -203,7 +203,7 @@
 							aria-controls="{uid}-pane"
 							aria-describedby={alert(section.id) ? `${uid}-alert` : undefined}
 							tabindex={selected ? 0 : -1}
-							class:selected
+							class={{ selected }}
 							bind:this={tabs[index]}
 							onclick={() => (current = section.id)}
 							onkeydown={(event) => key(event, index)}

@@ -72,7 +72,7 @@
 								{#if row.detail.length > 0}<Crumbs class="issue-detail" parts={row.detail} />{/if}
 								<span class="message">{row.issue.message}</span>
 								{#if higherMode(row.target)}
-									{@const need = higherMode(row.target)!}
+									{const need = $derived(higherMode(row.target)!)}
 									<span class="mode"
 										>Opravíš v režimu {MODE_LABELS[need].label} — Přejít na něj přepne.</span
 									>

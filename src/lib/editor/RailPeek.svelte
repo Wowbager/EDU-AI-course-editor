@@ -13,6 +13,7 @@
 	 * An invisible strip on each side bridges the gap to the tile, so the pointer never
 	 * crosses dead space on the way in.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import type { Snippet } from 'svelte';
 	import { placeMenu } from '$lib/ui/placement';
 
@@ -80,7 +81,14 @@
 	}
 </script>
 
-<div class="peek" popover="manual" role="group" aria-label={label} bind:this={panel} use:noDrag>
+<div
+	class="peek"
+	popover="manual"
+	role="group"
+	aria-label={label}
+	bind:this={panel}
+	{@attach fromAction(noDrag)}
+>
 	{@render children()}
 </div>
 

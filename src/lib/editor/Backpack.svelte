@@ -12,6 +12,7 @@
 	 * The drops themselves are `card-drag.svelte.ts`'s. On the rail the button alone is
 	 * there, and it opens the panel and the backpack together.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { dndzone, type DndEvent } from 'svelte-dnd-action';
 	import { Backpack as BackpackIcon, ChevronDown, ChevronUp, Plus, X } from '@lucide/svelte';
@@ -166,28 +167,27 @@
 	});
 </script>
 
-<div class="backpack" class:collapsed>
+<div class={['backpack', { collapsed }]}>
 	{#if backpack.open && !collapsed}
 		<section class="panel" aria-label="Batoh">
 			<div class="part">
 				<h3>Z tohoto kurzu</h3>
 				<div class="zone">
 					<ul
-						use:dndzone={zone(looseItems)}
+						{@attach fromAction(dndzone, () => zone(looseItems))}
 						onconsider={onlooseConsider}
 						onfinalize={onlooseFinalize}
 						aria-label="Karty z tohoto kurzu mimo lekce"
 					>
 						{#each looseItems as item (item.id)}
-							{@const block = drag.blockOf(item)}
+							{const block = $derived(drag.blockOf(item))}
 							<li>
 								{#if block !== undefined}
-									{@const Icon = cardTypeIcon(block.type)}
+									{const Icon = $derived(cardTypeIcon(block.type))}
 									<div
 										role="button"
 										tabindex="0"
-										class="row"
-										class:selected={block.block_id === selectedBlockId}
+										class={['row', { selected: block.block_id === selectedBlockId }]}
 										onclick={() => (store.selection = { blockId: block.block_id })}
 										onkeydown={(event) => {
 											if (event.key === 'Enter' || event.key === ' ') {
@@ -214,17 +214,19 @@
 				<h3>Moje karty</h3>
 				<div class="zone">
 					<ul
-						use:dndzone={zone(savedItems)}
+						{@attach fromAction(dndzone, () => zone(savedItems))}
 						onconsider={onsavedConsider}
 						onfinalize={onsavedFinalize}
 						aria-label="Moje karty"
 					>
 						{#each savedItems as item (item.id)}
-							{@const saved = item.savedId === undefined ? undefined : backpack.find(item.savedId)}
-							{@const block = saved?.block ?? drag.blockOf(item)}
+							{const saved = $derived(
+								item.savedId === undefined ? undefined : backpack.find(item.savedId)
+							)}
+							{const block = $derived(saved?.block ?? drag.blockOf(item))}
 							<li>
 								{#if block !== undefined}
-									{@const Icon = cardTypeIcon(block.type)}
+									{const Icon = $derived(cardTypeIcon(block.type))}
 									<div class="row saved">
 										<span class="type"><Icon size={16}></Icon></span>
 										<span class="snippet">{blockPreview(block, 40)}</span>
@@ -236,7 +238,7 @@
 											<span class="actions">
 												<button
 													type="button"
-													use:noDrag
+													{@attach fromAction(noDrag)}
 													aria-label={`Vložit kopii do lekce: ${blockPreview(block, 40)}`}
 													title={lessonId === undefined
 														? 'Vložit kopii do kurzu'
@@ -247,7 +249,7 @@
 												</button>
 												<button
 													type="button"
-													use:noDrag
+													{@attach fromAction(noDrag)}
 													aria-label={`Vyndat z batohu: ${blockPreview(block, 40)}`}
 													title="Vyndat z batohu"
 													onclick={() => backpack.drop(saved.id)}
@@ -272,8 +274,7 @@
 	<div class="bar">
 		<button
 			type="button"
-			class="toggle"
-			class:target={drag.hover?.kind === 'backpack'}
+			class={['toggle', { target: drag.hover?.kind === 'backpack' }]}
 			data-drop-backpack
 			aria-expanded={backpack.open && !collapsed}
 			aria-label="Batoh"

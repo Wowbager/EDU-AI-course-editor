@@ -552,9 +552,8 @@
 />
 
 <aside
-	class="preview"
+	class={['preview', { collapsed }]}
 	bind:this={root}
-	class:collapsed
 	data-player={playerState}
 	aria-label={aiShown ? 'AI pomocník' : 'Náhled pro žáka'}
 >

@@ -28,7 +28,7 @@
 	const uid = $props.id();
 </script>
 
-<section class="fold" class:open>
+<section class={['fold', { open }]}>
 	<h3>
 		<button
 			type="button"

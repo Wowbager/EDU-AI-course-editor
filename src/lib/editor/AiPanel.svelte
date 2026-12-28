@@ -296,7 +296,7 @@
 	<div class="body">
 		{#if draft !== null}
 			<div class="scroll" aria-busy={aiPanel.asking}>
-				<div class:busy={aiPanel.asking && !aiPanel.incoming}>
+				<div class={{ busy: aiPanel.asking && !aiPanel.incoming }}>
 					<ProposalTree {draft} />
 				</div>
 				{#if aiPanel.incoming}
@@ -313,8 +313,7 @@
 				>
 				<button
 					type="button"
-					class="text-button"
-					class:armed
+					class={['text-button', { armed }]}
 					onclick={clickDiscard}
 					onblur={() => (armed = false)}
 					onpointerleave={(e) => {
@@ -410,12 +409,10 @@
 			<p class="quiet" role="status">{aiPanel.problem}</p>
 		{/if}
 		{#if items.length > 0}
-			<ul class="chips" class:expanded aria-label="Podklady" bind:this={chipRow}>
+			<ul class={['chips', { expanded }]} aria-label="Podklady" bind:this={chipRow}>
 				{#each items as item, i (item.key)}
 					<li
-						class="chip"
-						class:overflowed={!expanded && i >= fit}
-						class:failed={item.unread.length > 0}
+						class={['chip', { overflowed: !expanded && i >= fit, failed: item.unread.length > 0 }]}
 						title={[item.name, ...item.unread].join('\n')}
 					>
 						<span class="chip-name">{displayName(item.name)}</span>
@@ -478,8 +475,7 @@
 			</Menu>
 		{/if}
 		<form
-			class="box"
-			class:dragging
+			class={['box', { dragging }]}
 			onsubmit={(e) => {
 				e.preventDefault();
 				void send();

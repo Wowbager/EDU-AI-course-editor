@@ -9,6 +9,7 @@
 	 * bottom edge: the text the teacher clicked never moves, and an untouched field is
 	 * just a field. The formula and image editors open in that same row.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import { onDestroy, onMount, tick as settled, untrack } from 'svelte';
 	import {
 		Bold,
@@ -590,11 +591,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="rich-field"
-	class:focused
-	class:inline
-	class:invalid={flagged}
-	class:disabled
+	class={['rich-field', { focused, inline, invalid: flagged, disabled }]}
 	bind:this={wrapper}
 	{onfocusin}
 	{onfocusout}
@@ -604,7 +601,7 @@
 		<div
 			class="source"
 			data-source="markdown"
-			use:markdownEditor={{
+			{@attach fromAction(markdownEditor, () => ({
 				value: value ?? '',
 				placeholder: emptyText ?? label,
 				label,
@@ -613,7 +610,7 @@
 				onbeginedit: begin,
 				onendedit: () => typing.end(),
 				onready: sourceMounted
-			}}
+			}))}
 		></div>
 	{:else}
 		<div class="surface" bind:this={host}>
@@ -643,7 +640,7 @@
 						<div
 							class="math-field"
 							bind:this={mathHost}
-							use:mathField={{
+							{@attach fromAction(mathField, () => ({
 								latex: mathLatex,
 								label: 'Vzorec',
 								math: mathSettingsOf(store.source),
@@ -658,12 +655,11 @@
 								},
 								onunreadable: () => setLatexMode(true),
 								onbind: (api) => (mathApi = api)
-							}}
+							}))}
 						></div>
 						<button
 							type="button"
-							class="tool"
-							class:on={keyboardOpen}
+							class={['tool', { on: keyboardOpen }]}
 							aria-pressed={keyboardOpen}
 							disabled={mathApi === null}
 							title="Klávesnice se značkami"
@@ -765,8 +761,7 @@
 			<div class="row" role="toolbar" aria-label="Formátování textu">
 				<button
 					type="button"
-					class="tool"
-					class:on={active('bold')}
+					class={['tool', { on: active('bold') }]}
 					aria-pressed={active('bold')}
 					title="Tučně (Ctrl+B)"
 					aria-label="Tučně"
@@ -775,8 +770,7 @@
 				>
 				<button
 					type="button"
-					class="tool"
-					class:on={active('italic')}
+					class={['tool', { on: active('italic') }]}
 					aria-pressed={active('italic')}
 					title="Kurzíva (Ctrl+I)"
 					aria-label="Kurzíva"
@@ -786,8 +780,7 @@
 				{#if !inline}
 					<button
 						type="button"
-						class="tool"
-						class:on={active('heading')}
+						class={['tool', { on: active('heading') }]}
 						aria-pressed={active('heading')}
 						title="Nadpis (napiš ## a mezeru)"
 						aria-label="Nadpis"
@@ -797,8 +790,7 @@
 					>
 					<button
 						type="button"
-						class="tool"
-						class:on={list !== 'none'}
+						class={['tool', { on: list !== 'none' }]}
 						title={LIST_STEPS[list].title}
 						aria-label={LIST_STEPS[list].label}
 						onmousedown={keepFocus}
@@ -807,8 +799,7 @@
 					>
 					<button
 						type="button"
-						class="tool"
-						class:on={active('blockquote')}
+						class={['tool', { on: active('blockquote') }]}
 						aria-pressed={active('blockquote')}
 						title="Citace (napiš > a mezeru)"
 						aria-label="Citace"
@@ -828,8 +819,7 @@
 				{#if !inline}
 					<button
 						type="button"
-						class="tool"
-						class:on={active('image')}
+						class={['tool', { on: active('image') }]}
 						title="Obrázek"
 						aria-label="Obrázek"
 						onmousedown={keepFocus}

@@ -242,7 +242,7 @@
 	</header>
 
 	{#each rules as rule, index (index)}
-		{@const said = describe(rule)}
+		{const said = $derived(describe(rule))}
 		<div class="rule">
 			<button
 				type="button"

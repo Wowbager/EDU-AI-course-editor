@@ -15,6 +15,7 @@
 	 * levels of text, so it keeps a circle per lesson and, under the open one, a tile
 	 * per card: enough to see where you are, jump, reorder and add.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import { tick, untrack } from 'svelte';
 	import { countOf, focusAfterDelete, focusSelectedCard } from '$lib/ui/focus-after';
 	import { dndzone, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
@@ -478,13 +479,12 @@
 	}
 </script>
 
-<nav class="sidebar" class:collapsed aria-label="Struktura kurzu">
+<nav class={['sidebar', { collapsed }]} aria-label="Struktura kurzu">
 	<div class="head">
 		<button
 			type="button"
-			class="rail-toggle"
+			class={['rail-toggle', { collapsed }]}
 			onclick={ontoggle}
-			class:collapsed
 			aria-label={collapsed ? 'Rozbalit panel lekcí' : 'Sbalit panel lekcí'}
 			title={collapsed ? 'Rozbalit panel lekcí (Ctrl+B)' : 'Sbalit panel lekcí (Ctrl+B)'}
 		>
@@ -516,20 +516,28 @@
 
 		<h2>Lekce</h2>
 
-		<ul use:dndzone={{ items, flipDurationMs: 150, dropTargetStyle: {} }} {onconsider} {onfinalize}>
+		<ul
+			{@attach fromAction(dndzone, () => ({ items, flipDurationMs: 150, dropTargetStyle: {} }))}
+			{onconsider}
+			{onfinalize}
+		>
 			{#each items as item (item.id)}
-				{@const lesson = item.lesson}
-				{@const totals = lessonTotals(lesson, store.index)}
-				{@const errors = errorsIn(lesson.lesson_id)}
-				{@const open = lesson.lesson_id === selectedLesson}
+				{const lesson = $derived(item.lesson)}
+				{const totals = $derived(lessonTotals(lesson, store.index))}
+				{const errors = $derived(errorsIn(lesson.lesson_id))}
+				{const open = $derived(lesson.lesson_id === selectedLesson)}
 				<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the library makes the lesson a draggable item; these only fold the list for it) -->
-				<li class="tree-lesson" class:open onpointerdown={lessonPress} onkeydown={lessonKey}>
+				<li class={['tree-lesson', { open }]} onpointerdown={lessonPress} onkeydown={lessonKey}>
 					<button
 						type="button"
-						class="lesson"
-						class:selected={open}
-						class:landed={lessonLanded(lesson, open)}
-						class:drop-target={dropTarget(lesson.lesson_id)}
+						class={[
+							'lesson',
+							{
+								selected: open,
+								landed: lessonLanded(lesson, open),
+								'drop-target': dropTarget(lesson.lesson_id)
+							}
+						]}
 						data-drop-lesson={lesson.lesson_id}
 						onclick={() => selectLesson(lesson.lesson_id)}
 					>
@@ -539,7 +547,7 @@
 							min · {totals.xp} XP
 						</span>
 					</button>
-					<div class="row-actions" class:pinned={open}>
+					<div class={['row-actions', { pinned: open }]}>
 						{#if errors > 0}<Chip tone="error">{errors}</Chip>{/if}
 						<button
 							type="button"
@@ -555,7 +563,7 @@
 					{#if open && !folding}
 						<ul
 							class="cards"
-							use:dndzone={{
+							{@attach fromAction(dndzone, () => ({
 								items: cards,
 								flipDurationMs: 150,
 								dropTargetStyle: {},
@@ -563,22 +571,21 @@
 								// The card inside is the one tab stop; the library's own
 								// keyboard drag on the <li> would be a second, unlabelled one.
 								zoneItemTabIndex: -1
-							}}
+							}))}
 							onconsider={oncardConsider}
 							onfinalize={oncardFinalize}
 						>
 							{#each cards as card, position (card.id)}
-								{@const block = drag.blockOf(card)}
+								{const block = $derived(drag.blockOf(card))}
 								<li
-									class="tree-row"
-									class:selected={block?.block_id === selectedBlock}
+									class={['tree-row', { selected: block?.block_id === selectedBlock }]}
 									data-join={joinOf(position)}
 								>
 									{#if block === undefined}
 										<span class="missing" title={card.binding.block_id}>Chybějící karta</span>
 									{:else}
-										{@const cardErrors = errorsOn(block.block_id)}
-										{@const Icon = cardTypeIcon(block.type)}
+										{const cardErrors = $derived(errorsOn(block.block_id))}
+										{const Icon = $derived(cardTypeIcon(block.type))}
 										<!--
 											A div, not a button: svelte-dnd-action refuses to start a
 											drag from an element that has a `value` (every button does)
@@ -589,9 +596,13 @@
 										<div
 											role="button"
 											tabindex="0"
-											class="tree-card"
-											class:selected={block.block_id === selectedBlock}
-											class:landed={landed?.cards.has(block.block_id) === true}
+											class={[
+												'tree-card',
+												{
+													selected: block.block_id === selectedBlock,
+													landed: landed?.cards.has(block.block_id) === true
+												}
+											]}
 											onclick={() => select(lesson.lesson_id, block.block_id)}
 											title="Alt+šipka nahoru nebo dolů přesune kartu"
 											onkeydowncapture={(event) =>
@@ -662,7 +673,7 @@
 										void focusSelectedCard();
 									}}
 								>
-									{@const Icon = option.icon}
+									{const Icon = $derived(option.icon)}
 									<Icon size={16}></Icon>
 									{option.label}
 								</Button>

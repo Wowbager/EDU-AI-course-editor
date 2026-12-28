@@ -185,7 +185,7 @@
 					tabindex="-1"
 					onchange={(event) => void take(event.currentTarget.files)}
 				/>
-				<div class="dropzone" class:drag-over={dragOver}>
+				<div class={['dropzone', { 'drag-over': dragOver }]}>
 					{#if upload}
 						<p class="status" role="status">Nahrávám…</p>
 					{:else}

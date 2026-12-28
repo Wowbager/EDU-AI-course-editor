@@ -41,8 +41,7 @@
 	role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
 	aria-checked={checked}
 	tabindex="-1"
-	class="menu-item"
-	class:danger
+	class={['menu-item', { danger }]}
 	{disabled}
 	{title}
 	onclick={activate}

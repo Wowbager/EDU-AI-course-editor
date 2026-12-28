@@ -4,6 +4,7 @@
 	 * controls follow the question type (§8.3) — the author never picks a renderer,
 	 * they pick what they are adding.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import type {
 		BlockStep,
 		BlockV2,
@@ -558,21 +559,20 @@
 
 <article
 	bind:this={root}
-	class="step"
-	class:invalid={issues.errors.length > 0}
-	class:targeted
-	class:collapsed
-	class:folding-to-drag={stepView.dragging}
+	class={[
+		'step',
+		{ invalid: issues.errors.length > 0, targeted, collapsed, 'folding-to-drag': stepView.dragging }
+	]}
 	style:--folded-height={headerHeight > 0 ? `${headerHeight + FOLDED_CHROME}px` : undefined}
 >
 	<header bind:offsetHeight={headerHeight}>
 		<button
 			type="button"
 			class="grip"
-			use:dragHandle
+			{@attach fromAction(dragHandle)}
 			aria-label="Přesunout krok {position}"
 			title="Přetažením (nebo šipkami nahoru a dolů) změníš pořadí kroků"
-			use:grabbed
+			{@attach fromAction(grabbed)}
 		>
 			<GripVertical size={16}></GripVertical>
 		</button>
@@ -595,7 +595,7 @@
         -->
 		<Chip tone="quiet" title={showIds ? 'Identifikátor kroku' : undefined}>
 			{#if typeInfo}
-				{@const Icon = typeInfo.icon}
+				{const Icon = $derived(typeInfo.icon)}
 				<Icon size={14}></Icon>
 			{/if}
 			<span>{showIds ? step.id : `Krok ${position}`}</span>

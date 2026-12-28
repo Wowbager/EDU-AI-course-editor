@@ -12,6 +12,7 @@
 	 * that have none of their own, so the steps' ladders stay here and the card's
 	 * sits with the rest of its settings.
 	 */
+	import { fromAction } from 'svelte/attachments';
 	import {
 		dragHandleZone,
 		SHADOW_ITEM_MARKER_PROPERTY_NAME,
@@ -377,7 +378,7 @@
 <Card tone={binding?.bg_color}>
 	<header>
 		<Chip tone="accent" title={cardTypeChipTitle(block.type)}>
-			{@const Icon = cardTypeIcon(block.type)}
+			{const Icon = $derived(cardTypeIcon(block.type))}
 			<Icon size={16}></Icon>
 			{cardTypeLabel(block.type)}
 		</Chip>
@@ -556,11 +557,11 @@
 	<div
 		class="steps"
 		bind:this={stepsEl}
-		use:dragHandleZone={{
+		{@attach fromAction(dragHandleZone, () => ({
 			items,
 			flipDurationMs: 150,
 			dropTargetStyle: {}
-		}}
+		}))}
 		{onconsider}
 		{onfinalize}
 	>
