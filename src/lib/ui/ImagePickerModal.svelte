@@ -23,6 +23,7 @@
 		uploadImage,
 		type ImageMeta
 	} from '$lib/api/images';
+	import { pictureDeleted } from '$lib/state/deleted-pictures';
 	import { IMAGE_ACCEPT, IMAGE_LIMITS_TEXT, IMAGE_PROBLEM_TEXT } from '$lib/images/limits';
 	import { imageInUse, removeImageReferences } from '$lib/domain/commands';
 	import { isImageAddress } from './rich/paste';
@@ -149,6 +150,7 @@
 		deleteError = null;
 		try {
 			await deleteImage(item.id);
+			pictureDeleted(item.id);
 			store.apply((d) => removeImageReferences(d, item.id, imageAddress(item)));
 			ondelete?.(item);
 			items = items.filter((i) => i.id !== item.id);
@@ -277,8 +279,8 @@
 	>
 		<p class="delete-prompt">
 			Obrázek <strong>{toDelete.name}</strong> zmizí z galerie{usedHere
-				? ' i ze všech míst v tomto kurzu, kde je použitý'
-				: ''}. Nejde to vrátit.
+				? ' i ze všech míst v tomto kurzu, kde je použitý. Tlačítkem Vrátit ho dostaneš zpět.'
+				: '. Nejde to vrátit.'}
 		</p>
 		{#if deleteError}<p class="error-msg" role="alert">{deleteError}</p>{/if}
 		{#snippet footer(notice)}

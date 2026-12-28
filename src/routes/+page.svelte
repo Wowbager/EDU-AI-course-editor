@@ -27,6 +27,7 @@
 	import { listArchivedDrafts, readArchivedDraft } from '$lib/state/draft-archive';
 	import type { CourseSummary } from '$lib/domain/versions';
 	import { readLayout, writeLayout } from '$lib/state/layout-prefs';
+	import { restoreShown } from '$lib/state/deleted-pictures';
 	import { DocStore } from '$lib/state/doc-store.svelte';
 	import { ai } from '$lib/state/ai.svelte';
 	import { aiPanel } from '$lib/state/ai-panel.svelte';
@@ -65,6 +66,8 @@
 	import { cardsCount, counted } from '$lib/domain/plural';
 
 	const store = new DocStore();
+	const restorePictures = () => void restoreShown(store.source);
+	store.onstep = restorePictures;
 	setStore(store);
 	setStepView(new StepView());
 	/**
@@ -273,21 +276,22 @@
 				localStorage.getItem(draftKeyFor(id)) !== null ||
 				serverCourses.some((c) => c.courseId === id) ||
 				(await readArchivedDraft(id).catch(() => null)) !== null;
+			// A course that is known but cannot be opened comes from the file, as a new one does.
+			let opened = id === store.doc.course_id;
 			if (id !== store.doc.course_id) {
-				if (known) {
-					await openCourse(id);
-				} else {
-					recovery?.flush();
+				if (recovery?.leave() === false) return;
+				if (known) opened = await openCourse(id);
+				if (!opened) {
 					store.load(imported);
 					recovery?.use(id);
 				}
 			}
-			if (known) store.applySource((d) => importOver(d, imported));
+			if (opened) store.applySource((d) => importOver(d, imported));
 			inherited = true;
 			// Every question gets its own card in the app; the teacher's cards stay
 			// as they were written (`domain/groups.ts`).
 			const { split, keptTogether } = store.splitQuestions();
-			if (!known) {
+			if (!opened) {
 				// A file brings its number with it: recorded as a version, so the next
 				// save cannot reuse the number it was already published under. Recorded
 				// after the split, as the editor holds the course: before it, the split
@@ -297,8 +301,10 @@
 					imported.lessons[0] !== undefined ? { lessonId: imported.lessons[0].lesson_id } : null;
 			}
 			importNotes = [...report.notes, ...splitNotes(split, keptTogether)];
-			recovery?.flush();
-			notices.show({ text: known ? 'Kurz aktualizován ze souboru.' : 'Kurz načten ze souboru.' });
+			// `replace` keeps a copy of a draft that could not be read before writing over it.
+			if (known && !opened) recovery?.replace();
+			else recovery?.flush();
+			notices.show({ text: opened ? 'Kurz aktualizován ze souboru.' : 'Kurz načten ze souboru.' });
 			void loadConfig();
 			refreshCourses();
 		} catch (error) {
@@ -340,9 +346,9 @@
 	 * newest saved version — in that order. Undo belongs to a course: `store.load`
 	 * starts it empty, so Zpět never walks into another course's work.
 	 */
-	async function openCourse(id: string) {
-		if (id === store.doc.course_id) return;
-		recovery?.flush();
+	async function openCourse(id: string): Promise<boolean> {
+		if (id === store.doc.course_id) return true;
+		if (recovery?.leave() === false) return false;
 		const local = localStorage.getItem(draftKeyFor(id));
 		const archived = local === null ? await readArchivedDraft(id).catch(() => null) : null;
 		const text = local ?? archived?.text ?? null;
@@ -368,7 +374,7 @@
 			const saved = newest === undefined ? null : await versions.get(newest.version);
 			if (saved === null) {
 				notices.show({ text: 'Kurz se nepodařilo otevřít.' });
-				return;
+				return false;
 			}
 			store.load(saved.doc);
 			store.splitQuestions();
@@ -377,18 +383,21 @@
 		}
 		recovery?.use(id);
 		if (archived !== null) recovery?.markArchived(id);
-		recovery?.flush();
+		// A draft that could not be read is kept aside before the saved version replaces it.
+		if (local !== null && draft === null) recovery?.replace();
+		else recovery?.flush();
 		inherited = false;
 		importNotes = [];
 		importError = null;
 		importDetails = [];
 		void loadConfig();
 		refreshCourses();
+		return true;
 	}
 
 	/** A fresh course beside the current one; the title is focused so naming happens now. */
 	function newCourse() {
-		recovery?.flush();
+		if (recovery?.leave() === false) return;
 		const id = newCourseId();
 		store.load(emptyCourse(id, 'Nový kurz'));
 		store.apply((d, r) => withStarter(d, r));
@@ -679,7 +688,7 @@
 		(target.isContentEditable || target.closest('input, textarea, select') !== null);
 </script>
 
-<svelte:window {onkeydown} {oncopy} onpastecapture={onpaste} />
+<svelte:window {onkeydown} {oncopy} onpastecapture={onpaste} ononline={restorePictures} />
 
 <div class="shell">
 	<Topbar

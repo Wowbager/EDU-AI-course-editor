@@ -256,6 +256,16 @@ describe('skill configuration drives the vector length', () => {
 		expect(result.errors.map((e) => e.code)).toContain('E_VECTOR_LENGTH');
 	});
 
+	it('an empty vector is no vector: a course from the admin has one on every card', () => {
+		const blocks = doc.blocks.map((b) => ({
+			...b,
+			gpf: { ...b.gpf, relation_vector: [], elo_vector: [] }
+		}));
+		const result = validate({ ...doc, blocks }, skillConfig);
+		const codes = [...result.errors, ...result.warnings].map((i) => i.code);
+		expect(codes.filter((c) => c.includes('VECTOR'))).toEqual([]);
+	});
+
 	it('cannot check length when no configuration has loaded yet', () => {
 		const result = validate(doc, null);
 		expect(result.errors.map((e) => e.code)).not.toContain('E_VECTOR_LENGTH');

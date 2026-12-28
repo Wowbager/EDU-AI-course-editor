@@ -217,11 +217,6 @@ keypad keeps the ‰ key (its data notes the gap); app-side fix is one symbol en
 Entries not reproduced, or reproduced only from the code. They stay until someone sees
 them, or until enough rounds pass that the behaviour would have surfaced.
 
-### 61. Ctrl+Z after deleting a picture from the gallery restores links to a file that is gone
-**Reasoned from the code, not reproduced.** Undo brings back the step's address, but the
-file was deleted. Other courses and saved versions that used the picture keep dead links
-too. Needs a storage decision: soft delete, or an "in use" check across courses.
-
 ### 62. The gallery belongs to this browser's workspace key
 **By the current storage, not a defect to reproduce.** On another browser or device the
 gallery is empty, though the pictures still load in the course. Waits for sign-in.
@@ -373,6 +368,9 @@ Headings kept so that a citation from `docs/DECISIONS.md`,
 **Nothing here is open**, and the entries no longer sit in the live list above. The round
 that closed it is named, and the reasoning is in that round's section of
 `docs/DECISIONS.md`.
+
+### 61. Ctrl+Z after deleting a picture from the gallery restored links to a file that was gone
+Fixed (Round 44): „Vrátit“ puts the picture back in the gallery too, and the file stays meanwhile.
 
 ### 33. Labels the editor uses in two senses
 Fixed (Round 24): „karta“ everywhere a teacher reads, „Vrátit“ for undo and „Zpět“ only for going back, „Opakování“ for the practice flag.

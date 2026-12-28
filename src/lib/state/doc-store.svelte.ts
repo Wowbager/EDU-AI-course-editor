@@ -468,6 +468,9 @@ export class DocStore {
 		this.dirty = true;
 	}
 
+	/** Told after each undo and redo, for what lives outside the course (a deleted picture). */
+	onstep: (() => void) | null = null;
+
 	undo() {
 		this.endEdit();
 		const entry = this.#undo.at(-1);
@@ -479,6 +482,7 @@ export class DocStore {
 		this.dirty = true;
 		const back = entry.undoRef ?? entry.ref;
 		if (back !== undefined) this.selection = this.#inSameLesson(back);
+		this.onstep?.();
 	}
 
 	redo() {
@@ -492,6 +496,7 @@ export class DocStore {
 		this.#reserve(entry.after);
 		this.dirty = true;
 		if (entry.ref !== undefined) this.selection = this.#inSameLesson(entry.ref);
+		this.onstep?.();
 	}
 
 	/**

@@ -239,6 +239,49 @@ describe('the write queue', () => {
 		expect(states(q)).toEqual(['done', 'done', 'done']);
 	});
 
+	it('a new batch does not start the cards the teacher stopped; resume does', async () => {
+		const m = manual();
+		const q = new WriteQueue(m.run, { concurrency: 1 });
+		q.start([...lesson('A', 3), ...lesson('B', 1)]);
+		const [first] = m.batches.get('A-0')!;
+		m.contexts.get('A-0')!.report(first, 'writing');
+		q.stop();
+		q.start(lesson('C', 1));
+		// The lesson being written stops after its card, though the queue runs again.
+		expect(m.contexts.get('A-0')!.stopped()).toBe(true);
+		m.contexts.get('A-0')!.report(first, 'done');
+		await m.finish('A-0', 'done', false);
+		expect(m.firsts()).toEqual(['A-0', 'C-0']);
+		await m.finish('C-0');
+		expect(states(q)).toEqual(['done', 'waiting', 'waiting', 'waiting', 'done']);
+		expect(q.writing).toBe(false);
+		q.resume();
+		expect(m.started[2]).toEqual(['A-1', 'A-2']);
+	});
+
+	it('a card being written when stopped is not started by a new batch if its call is refused', async () => {
+		const m = manual();
+		const q = new WriteQueue(m.run, { concurrency: 1, wait: async () => {} });
+		q.start(cards(1));
+		m.contexts.get('B0')!.report(m.batches.get('B0')![0], 'writing');
+		q.stop();
+		q.start([{ blockId: 'N', lessonId: 'LN' }]);
+		await m.finish('B0', { problem: 'rate' });
+		await m.finish('N');
+		expect(m.firsts()).toEqual(['B0', 'N']);
+		expect(states(q)).toEqual(['waiting', 'done']);
+	});
+
+	it('a stopped card asked for again in a new batch is written', () => {
+		const m = manual();
+		const q = new WriteQueue(m.run, { concurrency: 1 });
+		q.start(cards(2));
+		q.stop();
+		q.start([{ blockId: 'B1', lessonId: 'L1' }]);
+		void m.finish('B0');
+		expect(q.running).toBe(true);
+	});
+
 	it('the runner is told the queue is not stopped while it runs', async () => {
 		const m = manual();
 		const q = new WriteQueue(m.run);

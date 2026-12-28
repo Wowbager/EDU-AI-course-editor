@@ -86,6 +86,14 @@ export async function listImages(): Promise<ImageGallery> {
 	return (await response.json()) as ImageGallery;
 }
 
+/** Undoes `deleteImage`, while the server still has the file. */
+export async function restoreImage(id: string): Promise<void> {
+	await call(`/images/gallery/${encodeURIComponent(id)}`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' }
+	});
+}
+
 export async function deleteImage(id: string): Promise<void> {
 	// A type though there is no body: SvelteKit refuses a request without one unless it can
 	// tell it is on the page's own origin, which behind a proxy without https it cannot.

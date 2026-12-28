@@ -218,7 +218,7 @@ test('deleting from the gallery says where the picture goes from, and takes it f
 		.click();
 	const confirm = page.getByRole('dialog', { name: 'Smazat obrázek?' });
 	await expect(confirm).toContainText(
-		'zmizí z galerie i ze všech míst v tomto kurzu, kde je použitý. Nejde to vrátit.'
+		'zmizí z galerie i ze všech míst v tomto kurzu, kde je použitý. Tlačítkem Vrátit ho dostaneš zpět.'
 	);
 	await confirm.getByRole('button', { name: 'Smazat', exact: true }).click();
 	await expect(confirm).toHaveCount(0);
@@ -226,4 +226,16 @@ test('deleting from the gallery says where the picture goes from, and takes it f
 	await picker(page).getByRole('button', { name: 'Zrušit' }).click();
 	await expect(choose(page)).toBeVisible();
 	await expect(textImage(page)).toHaveCount(0);
+
+	// Undo brings it back to the course, with its file, and to the gallery.
+	const restored = page.waitForResponse(
+		(r) => r.request().method() === 'POST' && r.url().includes('/images/gallery/')
+	);
+	await page.getByRole('button', { name: 'Vrátit', exact: true }).click();
+	expect((await restored).ok()).toBe(true);
+	await expect(textImage(page)).toHaveCount(1);
+	await change(page).click();
+	await expect(
+		picker(page).getByRole('button', { name: `Smazat obrázek ${photo.name}` })
+	).toBeVisible();
 });

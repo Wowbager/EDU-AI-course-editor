@@ -14,6 +14,8 @@
  * second `rate` right after the wait. Then the card that was next is failed and the rest
  * wait for „Dopsat zbytek“. Any other problem fails the lesson's unfinished cards.
  *
+ * Cards the teacher stopped wait for `resume`: a new batch (`start`) does not take them.
+ *
  * A card can be held (`start`'s `held`): it waits, as any card does, and is not started
  * until it is released, while the others go on.
  */
@@ -50,6 +52,8 @@ export class WriteQueue {
 	#inflight = 0;
 	/** Cards not to be started yet. */
 	#held = new Set<string>();
+	/** Cards the teacher stopped: only `resume` starts them. */
+	#stopped = new Set<string>();
 	/** Rows a running lesson has taken, waiting or not. */
 	#claimed = new Set<Row>();
 
@@ -98,6 +102,7 @@ export class WriteQueue {
 	/**
 	 * A new batch joins what the old one left: finished rows go, but cards still being
 	 * written, waiting or failed stay (and stay covered by `resume`), ahead of the new ones.
+	 * Those stopped are not started by it, unless the batch asks for them again.
 	 */
 	start(
 		cards: readonly { blockId: string; lessonId: string }[],
@@ -106,6 +111,7 @@ export class WriteQueue {
 	) {
 		for (const id of held) this.#held.add(id);
 		const kept = this.rows.filter((r) => r.state !== 'done');
+		for (const card of cards) this.#stopped.delete(card.blockId);
 		const known = new Set(kept.map((r) => r.blockId));
 		this.rows = [
 			...kept,
@@ -119,6 +125,9 @@ export class WriteQueue {
 	}
 
 	stop() {
+		// One being written too: if its call is refused, it waits like the others.
+		for (const row of this.rows)
+			if (row.state === 'waiting' || row.state === 'writing') this.#stopped.add(row.blockId);
 		this.running = false;
 	}
 
@@ -131,6 +140,7 @@ export class WriteQueue {
 	/** Start again with what is not done, failed cards included. */
 	resume() {
 		for (const row of this.rows) if (row.state === 'failed') row.state = 'waiting';
+		this.#stopped.clear();
 		this.stoppedBy = null;
 		this.running = true;
 		this.#pump();
@@ -150,12 +160,18 @@ export class WriteQueue {
 		this.rows = [];
 		this.stoppedBy = null;
 		this.#held.clear();
+		this.#stopped.clear();
 		this.#claimed.clear();
 	}
 
-	/** Waiting, not held and not taken by a lesson being written. */
+	/** Waiting, and not stopped by the teacher. */
+	#wanted(row: Row): boolean {
+		return row.state === 'waiting' && !this.#stopped.has(row.blockId);
+	}
+
+	/** Wanted, not held and not taken by a lesson being written. */
 	#free(row: Row): boolean {
-		return row.state === 'waiting' && !this.#held.has(row.blockId) && !this.#claimed.has(row);
+		return this.#wanted(row) && !this.#held.has(row.blockId) && !this.#claimed.has(row);
 	}
 
 	#pump() {
@@ -172,16 +188,18 @@ export class WriteQueue {
 				this.#pump();
 			});
 		}
-		if (this.running && this.#inflight === 0 && !this.rows.some((r) => r.state === 'waiting'))
+		if (this.running && this.#inflight === 0 && !this.rows.some((r) => this.#wanted(r)))
 			this.running = false;
 	}
 
 	async #lesson(batch: Row[]) {
+		// A new batch started meanwhile does not wake a lesson the teacher stopped.
+		const stopped = () => !this.running || batch.some((r) => this.#stopped.has(r.blockId));
 		const context: RunContext = {
 			report: (row, state) => {
 				if (this.rows.includes(row)) row.state = state;
 			},
-			stopped: () => !this.running
+			stopped
 		};
 		const left = () =>
 			batch.filter(
@@ -195,13 +213,13 @@ export class WriteQueue {
 				seconds
 			);
 			// Stopped meanwhile: the cards are not started again.
-			if (!this.running || left().length === 0) return;
+			if (stopped() || left().length === 0) return;
 			result = await this.run(left(), context);
 		}
 		const rest = left();
 		if (result === 'done') {
 			// Stopped half way: the cards not reached wait. Otherwise none should be left.
-			for (const row of rest) row.state = this.running ? 'failed' : 'waiting';
+			for (const row of rest) row.state = stopped() ? 'waiting' : 'failed';
 			return;
 		}
 		if (result.problem === 'other') {
