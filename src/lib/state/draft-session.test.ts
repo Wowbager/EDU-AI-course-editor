@@ -214,6 +214,16 @@ describe('the draft of the open course', () => {
 		expect(session.leave()).toBe(true);
 	});
 
+	it('a single-course draft that could not move to its own key is not left', () => {
+		const { storage, session } = setup();
+		const text = draftText('KURZ_A', 'A');
+		storage.setItem(DRAFT_KEY, text);
+		storage.limit = text.length + 100;
+		expect(session.restore()).toBe(false);
+		expect(session.leave()).toBe(false);
+		expect(storage.getItem(DRAFT_KEY)).toBe(text);
+	});
+
 	it('nor one opened from a saved version while storage is full', () => {
 		const { storage, store, session } = setup();
 		storage.setItem(draftKeyFor('KURZ_A'), JSON.stringify({ format: 99, doc: {} }));

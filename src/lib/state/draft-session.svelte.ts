@@ -87,6 +87,9 @@ export class DraftSession {
 			if (key === DRAFT_KEY) this.#migrateLegacy(draft);
 			return true;
 		} catch {
+			// Also when the draft opened but could not move to its course's own key: it is then
+			// under a key that opening another course would leave unreachable, so not saved.
+			this.#knownPayload = null;
 			this.status = 'blocked';
 			this.#reason = this.message =
 				'Uložený koncept nelze načíst nebo úložiště není dostupné. Původní data nebyla přepsána.';

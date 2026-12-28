@@ -39,7 +39,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	const owner = ownerOf(request);
 	try {
 		if (!(await imageFiles().restore(owner, params.id))) error(404, 'Obrázek nebyl nalezen.');
-		return json({ ok: true });
+		return Response.json({ ok: true });
 	} catch (e) {
 		if (e instanceof ImageError) error(e.status, e.message);
 		throw e;
